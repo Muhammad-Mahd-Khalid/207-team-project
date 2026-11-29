@@ -3,6 +3,7 @@ package DataAccess;
 import Entities.Item;
 import Entities.ItemFactory;
 import UseCases.Buyers.ItemPricing.ItemPricingDataAccessInterface;
+import UseCases.Sellers.SellingPriority.SellingPriorityDataAccessInterface;
 import com.ebay.api.client.auth.oauth2.CredentialUtil;
 import com.ebay.api.client.auth.oauth2.OAuth2Api;
 import com.ebay.api.client.auth.oauth2.model.AccessToken;
@@ -25,7 +26,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Main API Data Access Object. Handles eBay OAuth on construct */
-public class APIDataAccessObject implements ItemPricingDataAccessInterface {
+public class APIDataAccessObject
+    implements ItemPricingDataAccessInterface, SellingPriorityDataAccessInterface {
   private final String SCOPE_PRODUCTION = "https://api.ebay.com/oauth/api_scope";
   private final String BASE_URL_OAUTH = "https://api.ebay.com/buy/browse/v1/item_summary/search";
   private String baseUrlApi = "https://api.ebay.com";
@@ -77,6 +79,45 @@ public class APIDataAccessObject implements ItemPricingDataAccessInterface {
     } catch (JSONException e) {
       throw new IOException("Unexpected response format from eBay", e);
     }
+  }
+
+  /**
+   * Returns comparable eBay listings for the seller's item.
+   *
+   * <p>First searches eBay using the item name, then filters the results by condition and category.
+   */
+  @Override
+  public List<Item> getComparableItems(String itemName, String condition, String category)
+      throws IOException {
+
+    if (itemName == null
+        || itemName.trim().isEmpty()
+        || condition == null
+        || condition.trim().isEmpty()
+        || category == null
+        || category.trim().isEmpty()) {
+      return Collections.emptyList();
+    }
+
+    List<Item> searchResults = getItemsForSearchTerm(itemName);
+
+    List<Item> comparableItems = new ArrayList<>();
+
+    for (Item item : searchResults) {
+      if (item == null || item.getCondition() == null || item.getCategory() == null) {
+        continue;
+      }
+
+      boolean sameCondition = item.getCondition().trim().equalsIgnoreCase(condition.trim());
+
+      boolean sameCategory = item.getCategory().trim().equalsIgnoreCase(category.trim());
+
+      if (sameCondition && sameCategory) {
+        comparableItems.add(item);
+      }
+    }
+
+    return comparableItems;
   }
 
   // HTTP Handling for generic item search
