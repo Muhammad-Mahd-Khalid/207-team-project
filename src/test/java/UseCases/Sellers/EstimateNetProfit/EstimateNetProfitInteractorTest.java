@@ -8,6 +8,20 @@ import org.junit.jupiter.api.Test;
 
 /** Tests for the EstimateNetProfitInteractor. */
 class EstimateNetProfitInteractorTest {
+  /** Simple output boundary used to capture the interactor output during testing. */
+  private static class TestOutputBoundary implements EstimateNetProfitOutputBoundary {
+
+    private EstimateNetProfitOutputData outputData;
+
+    @Override
+    public void present(EstimateNetProfitOutputData outputData) {
+      this.outputData = outputData;
+    }
+
+    public EstimateNetProfitOutputData getOutputData() {
+      return outputData;
+    }
+  }
 
   /** Tests the market price statistics calculation. */
   @Test
@@ -20,11 +34,17 @@ class EstimateNetProfitInteractorTest {
 
     EstimateNetProfitDataAccessInterface dataAccess = searchTerm -> items;
 
-    EstimateNetProfitInteractor interactor = new EstimateNetProfitInteractor(dataAccess);
+    TestOutputBoundary outputBoundary = new TestOutputBoundary();
+
+    EstimateNetProfitInteractor interactor =
+        new EstimateNetProfitInteractor(dataAccess, outputBoundary);
 
     EstimateNetProfitInputData input =
         new EstimateNetProfitInputData("headphones", 250.0, 20.0, 20.0, 5.0);
-    EstimateNetProfitOutputData output = interactor.execute(input);
+
+    interactor.execute(input);
+
+    EstimateNetProfitOutputData output = outputBoundary.getOutputData();
 
     assertEquals(100.0, output.getLowestMarketPrice());
     assertEquals(300.0, output.getHighestMarketPrice());
@@ -39,11 +59,16 @@ class EstimateNetProfitInteractorTest {
 
     EstimateNetProfitDataAccessInterface dataAccess = searchTerm -> items;
 
-    EstimateNetProfitInteractor interactor = new EstimateNetProfitInteractor(dataAccess);
+    TestOutputBoundary outputBoundary = new TestOutputBoundary();
+
+    EstimateNetProfitInteractor interactor =
+        new EstimateNetProfitInteractor(dataAccess, outputBoundary);
     EstimateNetProfitInputData input =
         new EstimateNetProfitInputData("headphones", 250.0, 20.0, 20.0, 5.0);
 
-    EstimateNetProfitOutputData output = interactor.execute(input);
+    interactor.execute(input);
+
+    EstimateNetProfitOutputData output = outputBoundary.getOutputData();
 
     assertEquals(37.12, output.getEbayFee(), 0.01);
     assertEquals(62.12, output.getTotalSellingCost(), 0.01);

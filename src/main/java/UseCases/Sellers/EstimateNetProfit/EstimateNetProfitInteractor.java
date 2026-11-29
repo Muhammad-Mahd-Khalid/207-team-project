@@ -5,28 +5,32 @@ import java.io.IOException;
 import java.util.List;
 
 /** Interactor for estimating the net profit of an eBay item. */
-public class EstimateNetProfitInteractor {
+public class EstimateNetProfitInteractor implements EstimateNetProfitInputBoundary {
 
   private final EstimateNetProfitDataAccessInterface dataAccess;
+  private final EstimateNetProfitOutputBoundary outputBoundary;
 
   /**
    * Creates an EstimateNetProfitInteractor with the given data access object.
    *
    * @param dataAccess the data access object used to retrieve market data
+   * @param outputBoundary the output boundary used to present the result
    */
-  public EstimateNetProfitInteractor(EstimateNetProfitDataAccessInterface dataAccess) {
+  public EstimateNetProfitInteractor(
+      EstimateNetProfitDataAccessInterface dataAccess,
+      EstimateNetProfitOutputBoundary outputBoundary) {
     this.dataAccess = dataAccess;
+    this.outputBoundary = outputBoundary;
   }
 
   /**
    * Estimates the net profit of an item based on the seller's input.
    *
    * @param inputData the input data for the estimate
-   * @return the estimated net profit analysis
    * @throws IOException if the market data cannot be retrieved
    */
-  public EstimateNetProfitOutputData execute(EstimateNetProfitInputData inputData)
-      throws IOException {
+  @Override
+  public void execute(EstimateNetProfitInputData inputData) throws IOException {
 
     List<Item> marketItems = dataAccess.getItemsForSearchTerm(inputData.getSearchTerm());
 
@@ -65,15 +69,18 @@ public class EstimateNetProfitInteractor {
       averageMarketPrice = totalMarketPrice / numberOfListings;
     }
 
-    return new EstimateNetProfitOutputData(
-        ebayFee,
-        totalSellingCost,
-        netProfit,
-        profitMargin,
-        lowestMarketPrice,
-        highestMarketPrice,
-        averageMarketPrice,
-        numberOfListings);
+    EstimateNetProfitOutputData outputData =
+        new EstimateNetProfitOutputData(
+            ebayFee,
+            totalSellingCost,
+            netProfit,
+            profitMargin,
+            lowestMarketPrice,
+            highestMarketPrice,
+            averageMarketPrice,
+            numberOfListings);
+
+    outputBoundary.present(outputData);
   }
 
   private double calculateEbayFee(double saleAmount) {
