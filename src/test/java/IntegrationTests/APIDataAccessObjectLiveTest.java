@@ -14,8 +14,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Live test which communicates with the eBay API to check whether the DAO can correctly request, parse, and build
- * entities from a live API request. Does not run if the eBay secrets file isn't loaded to prevent CI from breaking.
+ * Live test which communicates with the eBay API to check whether the DAO can correctly request,
+ * parse, and build entities from a live API request. Does not run if the eBay secrets file isn't
+ * loaded to prevent CI from breaking.
  */
 @Tag("integration")
 class APIDataAccessObjectLiveTest {

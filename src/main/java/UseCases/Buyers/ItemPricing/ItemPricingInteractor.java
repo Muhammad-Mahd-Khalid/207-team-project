@@ -29,7 +29,8 @@ public class ItemPricingInteractor implements ItemPricingInputBoundary {
   // Quartiles are only reported as meaningful from this many prices.
   private static final int MIN_COUNT_FOR_SPREAD = 4;
 
-  // Seller feedback percent bands. May need tweaking based on what searches suggest, but most feedback on eBay is
+  // Seller feedback percent bands. May need tweaking based on what searches suggest, but most
+  // feedback on eBay is
   // pretty positive.
   private static final double HIGH_MIN_PERCENT = 99.0;
   private static final double MEDIUM_MIN_PERCENT = 97.0;
@@ -185,8 +186,8 @@ public class ItemPricingInteractor implements ItemPricingInputBoundary {
   }
 
   /**
-   * Removes price outliers for a given sample of items over a meaningful amount. Helps trim out obvious anomalies,
-   * but will NOT deter overly-inclusive search reults.
+   * Removes price outliers for a given sample of items over a meaningful amount. Helps trim out
+   * obvious anomalies, but will NOT deter overly-inclusive search reults.
    */
   private static List<Item> removePriceOutliers(List<Item> items) {
     if (items.size() < OUTLIER_MIN_SAMPLE) {
@@ -251,7 +252,8 @@ public class ItemPricingInteractor implements ItemPricingInputBoundary {
   }
 
   /**
-   * Reliability statistics for a given item, computed based on the mediam seller reliability scores.
+   * Reliability statistics for a given item, computed based on the mediam seller reliability
+   * scores.
    */
   private static ReliabilityStatistics reliabilityOf(List<Item> items) {
     Map<String, Integer> counts = new LinkedHashMap<>();

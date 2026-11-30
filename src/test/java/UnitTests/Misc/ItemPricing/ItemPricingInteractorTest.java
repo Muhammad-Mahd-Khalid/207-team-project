@@ -21,8 +21,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit tests for the Item Pricing interactor. Tests the core interactor logic using faked data to prevent needing
- * connectivity for smoketests.
+ * Unit tests for the Item Pricing interactor. Tests the core interactor logic using faked data to
+ * prevent needing connectivity for smoketests.
  */
 class ItemPricingInteractorTest {
 

@@ -29,7 +29,8 @@ public class APIDataAccessObject implements ItemPricingDataAccessInterface {
   private final String SCOPE_PRODUCTION = "https://api.ebay.com/oauth/api_scope";
   private final String BASE_URL_OAUTH = "https://api.ebay.com/buy/browse/v1/item_summary/search";
   private String baseUrlApi = "https://api.ebay.com";
-  private static final String MARKETPLACE = "EBAY_US"; // TODO: Add UI logic to toggle marketplace location to set this.
+  private static final String MARKETPLACE =
+      "EBAY_US"; // TODO: Add UI logic to toggle marketplace location to set this.
   private static final int PAGE_SIZE = 200; // Pagination constant for browse API. Max 200.
   private static final ItemFactory ITEM_FACTORY = new ItemFactory();
 
@@ -105,7 +106,7 @@ public class APIDataAccessObject implements ItemPricingDataAccessInterface {
       if (response.code() == 401 && !isRetry) {
         OAuth2Api instancedAPI = new OAuth2Api();
         OAuthResponse reAuthResponse =
-                instancedAPI.getApplicationToken(Environment.PRODUCTION, List.of(SCOPE_PRODUCTION));
+            instancedAPI.getApplicationToken(Environment.PRODUCTION, List.of(SCOPE_PRODUCTION));
         this.ApplicationAccessToken = reAuthResponse.getAccessToken();
         return search(term, true);
       }
