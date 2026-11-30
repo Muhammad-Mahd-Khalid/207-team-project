@@ -48,7 +48,8 @@ public class JsonBuyerWishlistDataAccessObject implements BuyerWishlistDataAcces
                 Double.parseDouble(text(row, "price")),
                 text(row, "currency"),
                 row.path("condition").asText(null),
-                row.path("category").asText(null));
+                row.path("category").asText(null),
+                null);
         WishlistEntry entry = new WishlistEntry(item, text(row, "ebayUrl"));
         if (!entry.isValid() || !ids.add(item.getItemId())) {
           throw new IOException("Invalid or duplicate saved item.");

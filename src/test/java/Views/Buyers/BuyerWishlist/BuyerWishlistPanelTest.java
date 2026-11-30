@@ -46,7 +46,7 @@ class BuyerWishlistPanelTest {
           assertFalse(add.isEnabled());
           assertFalse(remove.isEnabled());
           panel.setSelectedItem(
-              new Item("123", "Camera", 99.95, "CAD", "Used", "Cameras"),
+              new Item("123", "Camera", 99.95, "CAD", "Used", "Cameras", null),
               "https://www.ebay.ca/itm/123");
           assertTrue(add.isEnabled());
         });
@@ -71,7 +71,7 @@ class BuyerWishlistPanelTest {
         .saveItems(
             java.util.Collections.singletonList(
                 new WishlistEntry(
-                    new Item("book", "Book", 12.00, "CAD", null, null),
+                    new Item("book", "Book", 12.00, "CAD", null, null, null),
                     "https://www.ebay.ca/itm/book")));
     BuyerWishlistViewModel model = new BuyerWishlistViewModel();
     BuyerWishlistController controller =

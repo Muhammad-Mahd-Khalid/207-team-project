@@ -63,7 +63,7 @@ class BuyerWishlistInteractorTest {
 
   @Test
   void rejectsMissingAndInvalidInformationWithoutWriting() {
-    Item listing = new Item("id", "Camera", 1, "CAD", "Used", "Cameras");
+    Item listing = new Item("id", "Camera", 1, "CAD", "Used", "Cameras", null);
     List<WishlistEntry> invalid =
         Arrays.asList(
             null,
@@ -73,7 +73,7 @@ class BuyerWishlistInteractorTest {
             item("id", "Camera", "Infinity"),
             item("id", "Camera", "-1"),
             new WishlistEntry(
-                new Item("id", "Camera", 1, "", null, null), "https://www.ebay.ca/itm/1"),
+                new Item("id", "Camera", 1, "", null, null, null), "https://www.ebay.ca/itm/1"),
             new WishlistEntry(listing, null),
             new WishlistEntry(listing, "javascript:alert(1)"),
             new WishlistEntry(listing, "bad url"));
@@ -168,7 +168,7 @@ class BuyerWishlistInteractorTest {
 
   private WishlistEntry item(String id, String name, String price) {
     return new WishlistEntry(
-        new Item(id, name, Double.parseDouble(price), "CAD", null, null),
+        new Item(id, name, Double.parseDouble(price), "CAD", null, null, null),
         "https://www.ebay.ca/itm/" + id);
   }
 

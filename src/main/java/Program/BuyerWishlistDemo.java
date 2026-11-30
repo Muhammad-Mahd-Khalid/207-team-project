@@ -20,7 +20,13 @@ public final class BuyerWishlistDemo {
           BuyerWishlistPanel panel = BuyerWishlistFactory.create(file);
           panel.setSelectedItem(
               new Item(
-                  "demo-camera", "Demo camera (sample data)", 125.50, "CAD", "Used", "Cameras"),
+                  "demo-camera",
+                  "Demo camera (sample data)",
+                  125.50,
+                  "CAD",
+                  "Used",
+                  "Cameras",
+                  null),
               "https://www.ebay.ca/itm/demo-camera");
           JFrame frame = new JFrame("Buyer Wishlist Demo");
           frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

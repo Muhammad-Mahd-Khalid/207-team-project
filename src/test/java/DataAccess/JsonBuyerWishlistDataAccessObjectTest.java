@@ -30,7 +30,7 @@ class JsonBuyerWishlistDataAccessObjectTest {
 
   private WishlistEntry item() {
     return new WishlistEntry(
-        new Item("v1|123|0", "Camera \"special\" 中文", 123.45, "CAD", "Used", "Cameras"),
+        new Item("v1|123|0", "Camera \"special\" 中文", 123.45, "CAD", "Used", "Cameras", null),
         "https://www.ebay.ca/itm/123");
   }
 
