@@ -1,4 +1,7 @@
-package UseCases.Sellers.EstimateNetProfit;
+package InterfaceAdapters.Sellers.EstimateNetProfit;
+
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitOutputBoundary;
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitOutputData;
 
 import java.text.NumberFormat;
 import java.util.Locale;

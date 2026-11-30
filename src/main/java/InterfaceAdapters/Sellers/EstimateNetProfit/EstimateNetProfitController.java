@@ -1,4 +1,7 @@
-package UseCases.Sellers.EstimateNetProfit;
+package InterfaceAdapters.Sellers.EstimateNetProfit;
+
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitInputBoundary;
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitInputData;
 
 import java.io.IOException;
 
