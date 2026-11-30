@@ -1,0 +1,123 @@
+package UseCases.Sellers.EstimateNetProfit;
+
+import java.text.NumberFormat;
+import java.util.Locale;
+
+/** Presenter for formatting the estimated net profit results for the view. */
+public class EstimateNetProfitPresenter implements EstimateNetProfitOutputBoundary {
+
+  private final NumberFormat currencyFormat;
+  private final NumberFormat percentFormat;
+
+  private String ebayFee;
+  private String totalSellingCost;
+  private String netProfit;
+  private String profitMargin;
+  private String lowestMarketPrice;
+  private String highestMarketPrice;
+  private String averageMarketPrice;
+  private String numberOfListings;
+  private boolean hasMarketData;
+
+  /** Creates a presenter using Canadian dollar formatting. */
+  public EstimateNetProfitPresenter() {
+    currencyFormat = NumberFormat.getCurrencyInstance(Locale.CANADA);
+
+    percentFormat = NumberFormat.getNumberInstance(Locale.CANADA);
+    percentFormat.setMinimumFractionDigits(2);
+    percentFormat.setMaximumFractionDigits(2);
+
+    clear();
+  }
+
+  /**
+   * Formats the output data into values that can be displayed by the view.
+   *
+   * @param outputData the calculated output data
+   */
+  @Override
+  public void present(EstimateNetProfitOutputData outputData) {
+    if (outputData == null) {
+      throw new IllegalArgumentException("Output data cannot be null.");
+    }
+
+    ebayFee = formatCurrency(outputData.getEbayFee());
+    totalSellingCost = formatCurrency(outputData.getTotalSellingCost());
+    netProfit = formatCurrency(outputData.getNetProfit());
+    profitMargin = percentFormat.format(outputData.getProfitMargin()) + "%";
+
+    hasMarketData = outputData.getNumberOfListings() > 0;
+    numberOfListings = Integer.toString(outputData.getNumberOfListings());
+
+    if (hasMarketData) {
+      lowestMarketPrice = formatCurrency(outputData.getLowestMarketPrice());
+      highestMarketPrice = formatCurrency(outputData.getHighestMarketPrice());
+      averageMarketPrice = formatCurrency(outputData.getAverageMarketPrice());
+    } else {
+      lowestMarketPrice = "N/A";
+      highestMarketPrice = "N/A";
+      averageMarketPrice = "N/A";
+    }
+  }
+
+  private String formatCurrency(double amount) {
+    return currencyFormat.format(amount);
+  }
+
+  /** Returns the formatted eBay fee. */
+  public String getEbayFee() {
+    return ebayFee;
+  }
+
+  /** Returns the formatted total selling cost. */
+  public String getTotalSellingCost() {
+    return totalSellingCost;
+  }
+
+  /** Returns the formatted net profit. */
+  public String getNetProfit() {
+    return netProfit;
+  }
+
+  /** Returns the formatted profit margin. */
+  public String getProfitMargin() {
+    return profitMargin;
+  }
+
+  /** Returns the formatted lowest market price. */
+  public String getLowestMarketPrice() {
+    return lowestMarketPrice;
+  }
+
+  /** Returns the formatted highest market price. */
+  public String getHighestMarketPrice() {
+    return highestMarketPrice;
+  }
+
+  /** Returns the formatted average market price. */
+  public String getAverageMarketPrice() {
+    return averageMarketPrice;
+  }
+
+  /** Returns the number of market listings as display text. */
+  public String getNumberOfListings() {
+    return numberOfListings;
+  }
+
+  /** Returns whether market listing data was found. */
+  public boolean hasMarketData() {
+    return hasMarketData;
+  }
+
+  private void clear() {
+    ebayFee = "";
+    totalSellingCost = "";
+    netProfit = "";
+    profitMargin = "";
+    lowestMarketPrice = "N/A";
+    highestMarketPrice = "N/A";
+    averageMarketPrice = "N/A";
+    numberOfListings = "0";
+    hasMarketData = false;
+  }
+}
