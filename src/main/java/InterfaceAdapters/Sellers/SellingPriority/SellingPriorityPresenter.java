@@ -4,7 +4,6 @@ import UseCases.Sellers.SellingPriority.SellingPriorityItemOutputData;
 import UseCases.Sellers.SellingPriority.SellingPriorityOutputBoundary;
 import UseCases.Sellers.SellingPriority.SellingPriorityOutputData;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -12,21 +11,15 @@ import java.util.Locale;
 /**
  * Presenter for the Selling Priority use case.
  *
- * <p>Converts the use case output into data that can be displayed by the View.
+ * <p>Converts the use case output into a ViewModel that can be displayed by the View.
  */
 public class SellingPriorityPresenter implements SellingPriorityOutputBoundary {
 
-  private List<String[]> itemRows;
-  private String errorMessage;
-
-  private static final List<String> COLUMN_NAMES =
-      Collections.unmodifiableList(
-          Arrays.asList("Rank", "Item Name", "Market Score", "Preparation Score", "Total Score"));
+  private SellingPriorityViewModel viewModel;
 
   /** Creates the Selling Priority presenter. */
   public SellingPriorityPresenter() {
-    this.itemRows = Collections.emptyList();
-    this.errorMessage = null;
+    this.viewModel = new SellingPriorityViewModel(Collections.<String[]>emptyList(), null);
   }
 
   /**
@@ -64,8 +57,7 @@ public class SellingPriorityPresenter implements SellingPriorityOutputBoundary {
       rank++;
     }
 
-    this.itemRows = Collections.unmodifiableList(rows);
-    this.errorMessage = null;
+    this.viewModel = new SellingPriorityViewModel(rows, null);
   }
 
   /**
@@ -75,51 +67,31 @@ public class SellingPriorityPresenter implements SellingPriorityOutputBoundary {
    */
   @Override
   public void prepareFailView(String errorMessage) {
-
-    this.itemRows = Collections.emptyList();
-    this.errorMessage = errorMessage;
+    this.viewModel = new SellingPriorityViewModel(Collections.<String[]>emptyList(), errorMessage);
   }
 
-  /**
-   * Returns the column names for the result table.
-   *
-   * @return the column names
-   */
+  /** Returns the ViewModel for the View. */
+  public SellingPriorityViewModel getViewModel() {
+    return viewModel;
+  }
+
+  /** Returns the column names for the result table. */
   public List<String> getColumnNames() {
-    return COLUMN_NAMES;
+    return viewModel.getColumnNames();
   }
 
-  /**
-   * Returns the formatted result rows.
-   *
-   * @return a defensive copy of the result rows
-   */
+  /** Returns the formatted result rows. */
   public List<String[]> getItemRows() {
-
-    List<String[]> rows = new ArrayList<>();
-
-    for (String[] row : itemRows) {
-      rows.add(row.clone());
-    }
-
-    return Collections.unmodifiableList(rows);
+    return viewModel.getItemRows();
   }
 
-  /**
-   * Returns the error message, if one exists.
-   *
-   * @return the error message or null if there is no error
-   */
+  /** Returns the error message, if one exists. */
   public String getErrorMessage() {
-    return errorMessage;
+    return viewModel.getErrorMessage();
   }
 
-  /**
-   * Checks whether the use case produced an error.
-   *
-   * @return true if an error occurred
-   */
+  /** Checks whether the use case produced an error. */
   public boolean hasError() {
-    return errorMessage != null;
+    return viewModel.hasError();
   }
 }
