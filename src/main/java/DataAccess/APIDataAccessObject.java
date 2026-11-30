@@ -81,7 +81,6 @@ public class APIDataAccessObject
     }
   }
 
-
   /**
    * Returns comparable eBay listings for the seller's item.
    *
@@ -89,14 +88,14 @@ public class APIDataAccessObject
    */
   @Override
   public List<Item> getComparableItems(String itemName, String condition, String category)
-          throws IOException {
+      throws IOException {
 
     if (itemName == null
-            || itemName.trim().isEmpty()
-            || condition == null
-            || condition.trim().isEmpty()
-            || category == null
-            || category.trim().isEmpty()) {
+        || itemName.trim().isEmpty()
+        || condition == null
+        || condition.trim().isEmpty()
+        || category == null
+        || category.trim().isEmpty()) {
       return Collections.emptyList();
     }
 
@@ -109,10 +108,11 @@ public class APIDataAccessObject
    * Filters search results by condition and category.
    *
    * <p>This method is package-private so it can be tested without making an API request.
+   *
    * @return items matching both condition and category
    */
   static List<Item> filterComparableItems(
-          List<Item> searchResults, String condition, String category) {
+      List<Item> searchResults, String condition, String category) {
 
     List<Item> comparableItems = new ArrayList<>();
 
@@ -125,11 +125,9 @@ public class APIDataAccessObject
         continue;
       }
 
-      boolean sameCondition =
-              item.getCondition().trim().equalsIgnoreCase(condition.trim());
+      boolean sameCondition = item.getCondition().trim().equalsIgnoreCase(condition.trim());
 
-      boolean sameCategory =
-              item.getCategory().trim().equalsIgnoreCase(category.trim());
+      boolean sameCategory = item.getCategory().trim().equalsIgnoreCase(category.trim());
 
       if (sameCondition && sameCategory) {
         comparableItems.add(item);
@@ -138,7 +136,6 @@ public class APIDataAccessObject
 
     return comparableItems;
   }
-
 
   // HTTP Handling for generic item search
   /** Returns the raw JSON body for the eBay Browse API lookup as a string. */
