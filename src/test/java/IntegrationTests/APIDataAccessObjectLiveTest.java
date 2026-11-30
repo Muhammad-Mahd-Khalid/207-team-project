@@ -14,9 +14,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Live integration test that hits the real eBay Browse API. Requires a valid eBay config YAML file
- * on disk. Skips automatically (via JUnit assumption) when the file is missing, so a fresh clone or
- * a CI run without secrets will not fail.
+ * Live test which communicates with the eBay API to check whether the DAO can correctly request, parse, and build
+ * entities from a live API request. Does not run if the eBay secrets file isn't loaded to prevent CI from breaking.
  */
 @Tag("integration")
 class APIDataAccessObjectLiveTest {
