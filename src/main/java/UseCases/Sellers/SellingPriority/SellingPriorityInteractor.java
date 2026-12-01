@@ -21,6 +21,28 @@ public class SellingPriorityInteractor implements SellingPriorityInputBoundary {
     this.presenter = presenter;
   }
 
+  /**
+   * Searches eBay listings using a product search term.
+   *
+   * @param searchTerm the keyword entered by the seller
+   */
+  @Override
+  public void searchItems(String searchTerm) {
+
+    if (searchTerm == null || searchTerm.trim().isEmpty()) {
+      presenter.prepareFailView("Please enter a product search term.");
+      return;
+    }
+
+    try {
+      List<Item> items = dataAccessObject.getItemsForSearchTerm(searchTerm.trim());
+      presenter.prepareSearchResultsView(items);
+
+    } catch (IOException e) {
+      presenter.prepareFailView("Unable to search eBay listings: " + e.getMessage());
+    }
+  }
+
   /** Executes the Selling Priority use case. */
   @Override
   public void execute(SellingPriorityInputData inputData) {

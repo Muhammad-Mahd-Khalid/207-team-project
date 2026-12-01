@@ -38,4 +38,13 @@ public class SellingPriorityController {
 
     interactor.execute(inputData);
   }
+
+  /**
+   * Searches eBay listings using a product search term.
+   *
+   * @param searchTerm the keyword entered by the seller
+   */
+  public void searchItems(String searchTerm) {
+    interactor.searchItems(searchTerm);
+  }
 }
