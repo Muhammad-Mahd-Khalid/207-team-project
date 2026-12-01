@@ -1,4 +1,4 @@
-package Views;
+package Views.Sellers;
 
 import InterfaceAdapters.SellerItemSelectionController;
 import java.awt.GridLayout;
