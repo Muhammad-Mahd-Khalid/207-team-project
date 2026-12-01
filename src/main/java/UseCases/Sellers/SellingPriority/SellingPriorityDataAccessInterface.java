@@ -14,4 +14,13 @@ public interface SellingPriorityDataAccessInterface {
    */
   List<Item> getComparableItems(String itemName, String condition, String category)
       throws IOException;
+
+  /**
+   * Searches eBay listings using a product search term.
+   *
+   * @return a list of matching eBay Item entities
+   */
+  default List<Item> getItemsForSearchTerm(String searchTerm) throws IOException {
+    throw new UnsupportedOperationException("Search is not supported.");
+  }
 }

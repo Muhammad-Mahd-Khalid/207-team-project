@@ -1,5 +1,6 @@
 package InterfaceAdapters.Sellers.SellingPriority;
 
+import Entities.Item;
 import UseCases.Sellers.SellingPriority.SellingPriorityItemOutputData;
 import UseCases.Sellers.SellingPriority.SellingPriorityOutputBoundary;
 import UseCases.Sellers.SellingPriority.SellingPriorityOutputData;
@@ -19,11 +20,45 @@ public class SellingPriorityPresenter implements SellingPriorityOutputBoundary {
 
   /** Creates the Selling Priority presenter. */
   public SellingPriorityPresenter() {
-    this.viewModel = new SellingPriorityViewModel(Collections.<String[]>emptyList(), null);
+    this.viewModel =
+        new SellingPriorityViewModel(
+            Collections.<String[]>emptyList(),
+            Collections.<String>emptyList(),
+            Collections.<String[]>emptyList(),
+            null);
   }
 
   /**
-   * Prepares the successful result for the View.
+   * Prepares eBay search results for the View.
+   *
+   * @param items the eBay items returned by the Interactor
+   */
+  public void prepareSearchResultsView(List<Item> items) {
+    if (items == null) {
+      prepareFailView("Unable to display the eBay search results.");
+      return;
+    }
+
+    List<String[]> rows = new ArrayList<>();
+    List<String> itemIds = new ArrayList<>();
+
+    for (Item item : items) {
+      if (item == null) {
+        continue;
+      }
+
+      String[] row = {item.getTitle(), item.getCondition(), item.getCategory()};
+
+      rows.add(row);
+      itemIds.add(item.getItemId());
+    }
+
+    this.viewModel =
+        new SellingPriorityViewModel(rows, itemIds, Collections.<String[]>emptyList(), null);
+  }
+
+  /**
+   * Prepares the successful selling priority result for the View.
    *
    * @param outputData the ranked results from the Interactor
    */
@@ -36,7 +71,6 @@ public class SellingPriorityPresenter implements SellingPriorityOutputBoundary {
     }
 
     List<String[]> rows = new ArrayList<>();
-
     int rank = 1;
 
     for (SellingPriorityItemOutputData item : outputData.getItems()) {
@@ -57,7 +91,9 @@ public class SellingPriorityPresenter implements SellingPriorityOutputBoundary {
       rank++;
     }
 
-    this.viewModel = new SellingPriorityViewModel(rows, null);
+    this.viewModel =
+        new SellingPriorityViewModel(
+            Collections.<String[]>emptyList(), Collections.<String>emptyList(), rows, null);
   }
 
   /**
@@ -67,7 +103,12 @@ public class SellingPriorityPresenter implements SellingPriorityOutputBoundary {
    */
   @Override
   public void prepareFailView(String errorMessage) {
-    this.viewModel = new SellingPriorityViewModel(Collections.<String[]>emptyList(), errorMessage);
+    this.viewModel =
+        new SellingPriorityViewModel(
+            Collections.<String[]>emptyList(),
+            Collections.<String>emptyList(),
+            Collections.<String[]>emptyList(),
+            errorMessage);
   }
 
   /** Returns the ViewModel for the View. */
