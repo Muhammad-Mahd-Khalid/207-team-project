@@ -19,8 +19,7 @@ public class EstimateNetProfitFactory {
   public static EstimateNetProfitView createView() throws IOException {
     EstimateNetProfitPresenter presenter = new EstimateNetProfitPresenter();
 
-    APIDataAccessObject dataAccess =
-        new APIDataAccessObject("src/main/resources/ebay-config.yaml");
+    APIDataAccessObject dataAccess = new APIDataAccessObject("src/main/resources/ebay-config.yaml");
 
     EstimateNetProfitInputBoundary interactor =
         new EstimateNetProfitInteractor(dataAccess, presenter);
