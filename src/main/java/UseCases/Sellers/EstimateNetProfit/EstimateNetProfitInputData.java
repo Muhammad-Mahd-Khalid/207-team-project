@@ -16,6 +16,20 @@ public class EstimateNetProfitInputData {
       double buyerShippingCharge,
       double sellerShippingCost,
       double packagingCost) {
+
+    if (!Double.isFinite(targetSellingPrice)
+        || !Double.isFinite(buyerShippingCharge)
+        || !Double.isFinite(sellerShippingCost)
+        || !Double.isFinite(packagingCost)) {
+      throw new IllegalArgumentException("Costs and prices must be finite numbers.");
+    }
+
+    if (targetSellingPrice < 0
+        || buyerShippingCharge < 0
+        || sellerShippingCost < 0
+        || packagingCost < 0) {
+      throw new IllegalArgumentException("Costs and prices cannot be negative.");
+    }
     this.searchTerm = searchTerm;
     this.targetSellingPrice = targetSellingPrice;
     this.buyerShippingCharge = buyerShippingCharge;

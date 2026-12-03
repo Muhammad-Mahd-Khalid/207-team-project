@@ -152,6 +152,13 @@ public class EstimateNetProfitView extends JFrame {
 
       double packagingCost = Double.parseDouble(packagingCostField.getText());
 
+      if (!Double.isFinite(targetSellingPrice)
+          || !Double.isFinite(buyerShippingCharge)
+          || !Double.isFinite(sellerShippingCost)
+          || !Double.isFinite(packagingCost)) {
+        throw new IllegalArgumentException("Costs and prices must be finite numbers.");
+      }
+
       if (targetSellingPrice < 0
           || buyerShippingCharge < 0
           || sellerShippingCost < 0
