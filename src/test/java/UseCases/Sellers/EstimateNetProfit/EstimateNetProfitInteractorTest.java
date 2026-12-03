@@ -1,5 +1,6 @@
 package UseCases.Sellers.EstimateNetProfit;
 
+import static org.junit.Assert.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import Entities.Item;
@@ -74,5 +75,21 @@ class EstimateNetProfitInteractorTest {
     assertEquals(62.12, output.getTotalSellingCost(), 0.01);
     assertEquals(187.88, output.getNetProfit(), 0.01);
     assertEquals(75.152, output.getProfitMargin(), 0.01);
+  }
+
+  /** Tests that NaN is rejected as an invalid financial input. */
+  @Test
+  void testRejectsNonFiniteInput() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new EstimateNetProfitInputData("laptop", Double.NaN, 20.0, 10.0, 5.0));
+  }
+
+  /** Tests that positive infinity is rejected as an invalid financial input. */
+  @Test
+  void testRejectsInfiniteInput() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new EstimateNetProfitInputData("laptop", Double.POSITIVE_INFINITY, 20.0, 10.0, 5.0));
   }
 }

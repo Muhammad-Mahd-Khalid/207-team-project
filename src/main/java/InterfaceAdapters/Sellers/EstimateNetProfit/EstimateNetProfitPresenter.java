@@ -21,11 +21,12 @@ public class EstimateNetProfitPresenter implements EstimateNetProfitOutputBounda
   private String numberOfListings;
   private boolean hasMarketData;
 
-  /** Creates a presenter using Canadian dollar formatting. */
+  /** Creates a presenter using US dollar formatting. */
   public EstimateNetProfitPresenter() {
-    currencyFormat = NumberFormat.getCurrencyInstance(Locale.CANADA);
 
-    percentFormat = NumberFormat.getNumberInstance(Locale.CANADA);
+    //Formats monetary values as USD because the use case uses the eBay US marketplace.
+    currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
+    percentFormat = NumberFormat.getNumberInstance(Locale.US);
     percentFormat.setMinimumFractionDigits(2);
     percentFormat.setMaximumFractionDigits(2);
 

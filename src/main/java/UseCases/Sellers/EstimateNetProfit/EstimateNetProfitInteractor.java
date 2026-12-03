@@ -83,6 +83,14 @@ public class EstimateNetProfitInteractor implements EstimateNetProfitInputBounda
     outputBoundary.present(outputData);
   }
 
+  /*
+   * Estimate eBay fees using simplified project-defined fee assumptions
+   * for the eBay US marketplace.
+   *
+   * All monetary values in this use case are expressed in USD.
+   * Actual eBay fees may vary depending on item category, seller account,
+   * and eBay policies.
+   */
   private double calculateEbayFee(double saleAmount) {
     double fee;
 

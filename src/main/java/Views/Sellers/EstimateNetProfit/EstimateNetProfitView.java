@@ -98,25 +98,25 @@ public class EstimateNetProfitView extends JFrame {
     JPanel resultPanel = new JPanel(new GridLayout(8, 2, 10, 10));
     resultPanel.setBorder(BorderFactory.createTitledBorder("Estimated Results"));
 
-    resultPanel.add(new JLabel("eBay Fee:"));
+    resultPanel.add(new JLabel("Estimated eBay Fee (USD):"));
     resultPanel.add(ebayFeeLabel);
 
-    resultPanel.add(new JLabel("Total Selling Cost:"));
+    resultPanel.add(new JLabel("Total Selling Cost (USD):"));
     resultPanel.add(totalSellingCostLabel);
 
-    resultPanel.add(new JLabel("Net Profit:"));
+    resultPanel.add(new JLabel("Net Profit (USD):"));
     resultPanel.add(netProfitLabel);
 
     resultPanel.add(new JLabel("Profit Margin:"));
     resultPanel.add(profitMarginLabel);
 
-    resultPanel.add(new JLabel("Lowest Market Price:"));
+    resultPanel.add(new JLabel("Lowest Market Price (USD):"));
     resultPanel.add(lowestMarketPriceLabel);
 
-    resultPanel.add(new JLabel("Highest Market Price:"));
+    resultPanel.add(new JLabel("Highest Market Price (USD):"));
     resultPanel.add(highestMarketPriceLabel);
 
-    resultPanel.add(new JLabel("Average Market Price:"));
+    resultPanel.add(new JLabel("Average Market Price (USD):"));
     resultPanel.add(averageMarketPriceLabel);
 
     resultPanel.add(new JLabel("Number of Listings:"));
