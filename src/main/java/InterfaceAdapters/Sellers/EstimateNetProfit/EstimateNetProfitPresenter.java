@@ -3,6 +3,8 @@ package InterfaceAdapters.Sellers.EstimateNetProfit;
 import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitOutputBoundary;
 import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitOutputData;
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Presenter for formatting the estimated net profit results for the view. */
@@ -20,6 +22,8 @@ public class EstimateNetProfitPresenter implements EstimateNetProfitOutputBounda
   private String averageMarketPrice;
   private String numberOfListings;
   private boolean hasMarketData;
+
+  private List<String[]> priceScenarios;
 
   /** Creates a presenter using US dollar formatting. */
   public EstimateNetProfitPresenter() {
@@ -60,6 +64,21 @@ public class EstimateNetProfitPresenter implements EstimateNetProfitOutputBounda
       lowestMarketPrice = "N/A";
       highestMarketPrice = "N/A";
       averageMarketPrice = "N/A";
+    }
+
+    priceScenarios = new ArrayList<>();
+
+    for (EstimateNetProfitOutputData.PriceScenario scenario : outputData.getPriceScenarios()) {
+
+      String[] formattedScenario = {
+        formatCurrency(scenario.getSellingPrice()),
+        formatCurrency(scenario.getEbayFee()),
+        formatCurrency(scenario.getTotalSellingCost()),
+        formatCurrency(scenario.getNetProfit()),
+        percentFormat.format(scenario.getProfitMargin()) + "%"
+      };
+
+      priceScenarios.add(formattedScenario);
     }
   }
 
@@ -112,6 +131,11 @@ public class EstimateNetProfitPresenter implements EstimateNetProfitOutputBounda
     return hasMarketData;
   }
 
+  /** Returns the formatted price scenario results. */
+  public List<String[]> getPriceScenarios() {
+    return new ArrayList<>(priceScenarios);
+  }
+
   private void clear() {
     ebayFee = "";
     totalSellingCost = "";
@@ -122,5 +146,6 @@ public class EstimateNetProfitPresenter implements EstimateNetProfitOutputBounda
     averageMarketPrice = "N/A";
     numberOfListings = "0";
     hasMarketData = false;
+    priceScenarios = new ArrayList<>();
   }
 }

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import InterfaceAdapters.Sellers.EstimateNetProfit.EstimateNetProfitPresenter;
+import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 
 /** Tests for the EstimateNetProfitPresenter. */
@@ -16,7 +17,8 @@ class EstimateNetProfitPresenterTest {
     EstimateNetProfitPresenter presenter = new EstimateNetProfitPresenter();
 
     EstimateNetProfitOutputData outputData =
-        new EstimateNetProfitOutputData(37.12, 62.12, 187.88, 75.152, 100.0, 300.0, 200.0, 3);
+        new EstimateNetProfitOutputData(
+            37.12, 62.12, 187.88, 75.152, 100.0, 300.0, 200.0, 3, new ArrayList<>());
 
     presenter.present(outputData);
 
@@ -32,7 +34,8 @@ class EstimateNetProfitPresenterTest {
     EstimateNetProfitPresenter presenter = new EstimateNetProfitPresenter();
 
     EstimateNetProfitOutputData outputData =
-        new EstimateNetProfitOutputData(37.12, 62.12, 187.88, 75.152, 100.0, 300.0, 200.0, 3);
+        new EstimateNetProfitOutputData(
+            37.12, 62.12, 187.88, 75.152, 100.0, 300.0, 200.0, 3, new ArrayList<>());
 
     presenter.present(outputData);
 
@@ -49,7 +52,8 @@ class EstimateNetProfitPresenterTest {
     EstimateNetProfitPresenter presenter = new EstimateNetProfitPresenter();
 
     EstimateNetProfitOutputData outputData =
-        new EstimateNetProfitOutputData(37.12, 62.12, 187.88, 75.152, 0.0, 0.0, 0.0, 0);
+        new EstimateNetProfitOutputData(
+            37.12, 62.12, 187.88, 75.152, 0.0, 0.0, 0.0, 0, new ArrayList<>());
 
     presenter.present(outputData);
 

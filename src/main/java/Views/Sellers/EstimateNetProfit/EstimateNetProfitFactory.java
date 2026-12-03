@@ -20,7 +20,7 @@ public class EstimateNetProfitFactory {
     EstimateNetProfitPresenter presenter = new EstimateNetProfitPresenter();
 
     APIDataAccessObject dataAccess =
-        new APIDataAccessObject("src/main/resources/ebay-config-default.yaml");
+        new APIDataAccessObject("src/main/resources/ebay-config.yaml");
 
     EstimateNetProfitInputBoundary interactor =
         new EstimateNetProfitInteractor(dataAccess, presenter);

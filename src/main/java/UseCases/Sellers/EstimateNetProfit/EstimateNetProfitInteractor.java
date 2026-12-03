@@ -2,6 +2,7 @@ package UseCases.Sellers.EstimateNetProfit;
 
 import Entities.Item;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Interactor for estimating the net profit of an eBay item. */
@@ -69,6 +70,24 @@ public class EstimateNetProfitInteractor implements EstimateNetProfitInputBounda
       averageMarketPrice = totalMarketPrice / numberOfListings;
     }
 
+    // Generate five selling price scenarios around the target price.
+    double[] priceMultipliers = {0.8, 0.9, 1.0, 1.1, 1.2};
+
+    List<EstimateNetProfitOutputData.PriceScenario> priceScenarios = new ArrayList<>();
+
+    for (double multiplier : priceMultipliers) {
+      double scenarioPrice = inputData.getTargetSellingPrice() * multiplier;
+
+      EstimateNetProfitOutputData.PriceScenario scenario =
+          calculatePriceScenario(
+              scenarioPrice,
+              inputData.getBuyerShippingCharge(),
+              inputData.getSellerShippingCost(),
+              inputData.getPackagingCost());
+
+      priceScenarios.add(scenario);
+    }
+
     EstimateNetProfitOutputData outputData =
         new EstimateNetProfitOutputData(
             ebayFee,
@@ -78,9 +97,41 @@ public class EstimateNetProfitInteractor implements EstimateNetProfitInputBounda
             lowestMarketPrice,
             highestMarketPrice,
             averageMarketPrice,
-            numberOfListings);
+            numberOfListings,
+            priceScenarios);
 
     outputBoundary.present(outputData);
+  }
+
+  /**
+   * Calculates the estimated financial results for one selling price scenario.
+   *
+   * @param sellingPrice the proposed selling price
+   * @param buyerShippingCharge the shipping charge paid by the buyer
+   * @param sellerShippingCost the shipping cost paid by the seller
+   * @param packagingCost the packaging cost
+   * @return the calculated price scenario
+   */
+  private EstimateNetProfitOutputData.PriceScenario calculatePriceScenario(
+      double sellingPrice,
+      double buyerShippingCharge,
+      double sellerShippingCost,
+      double packagingCost) {
+
+    double saleAmount = sellingPrice + buyerShippingCharge;
+    double ebayFee = calculateEbayFee(saleAmount);
+
+    double totalSellingCost = ebayFee + sellerShippingCost + packagingCost;
+
+    double netProfit = sellingPrice - totalSellingCost;
+
+    double profitMargin = 0.0;
+    if (sellingPrice != 0.0) {
+      profitMargin = (netProfit / sellingPrice) * 100.0;
+    }
+
+    return new EstimateNetProfitOutputData.PriceScenario(
+        sellingPrice, ebayFee, totalSellingCost, netProfit, profitMargin);
   }
 
   /*
