@@ -18,6 +18,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -51,6 +52,13 @@ public class SellingPriorityView extends JFrame {
   private final CardLayout cardLayout;
   private final JPanel cardPanel;
 
+  /*
+   * State Pattern:
+   * The current page is represented by a State object.
+   * Each page state controls its own display and next action.
+   */
+  private PageState currentPageState;
+
   /**
    * Creates the Selling Priority view.
    *
@@ -66,10 +74,13 @@ public class SellingPriorityView extends JFrame {
 
     setTitle("Sell Multiple Items - Selling Priority");
     setSize(1000, 700);
+    setMinimumSize(new Dimension(760, 560));
     setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     setLocationRelativeTo(null);
 
     searchField = new JTextField();
+    searchField.setPreferredSize(new Dimension(300, 28));
+
     idealPriceField = new JTextField();
     preparationTimeField = new JTextField();
 
@@ -108,8 +119,10 @@ public class SellingPriorityView extends JFrame {
 
     searchResultsTable = new JTable(searchResultsTableModel);
     searchResultsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+    searchResultsTable.setPreferredScrollableViewportSize(new Dimension(700, 120));
 
     addedItemsTable = new JTable(addedItemsTableModel);
+    addedItemsTable.setPreferredScrollableViewportSize(new Dimension(700, 100));
 
     resultTable = new JTable(resultTableModel);
     resultTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -123,7 +136,20 @@ public class SellingPriorityView extends JFrame {
 
     add(cardPanel);
 
+    // Start the application on the input page.
+    changeState(new InputPageState());
+
     setVisible(true);
+  }
+
+  /**
+   * Changes the current page state and displays the corresponding page.
+   *
+   * @param nextState the state to activate
+   */
+  private void changeState(PageState nextState) {
+    currentPageState = nextState;
+    currentPageState.showPage();
   }
 
   /**
@@ -133,26 +159,35 @@ public class SellingPriorityView extends JFrame {
    */
   private JPanel createInputPage() {
 
+    // ---------------- Search section ----------------
+
     JPanel searchPanel = new JPanel(new BorderLayout(10, 10));
     searchPanel.setBorder(BorderFactory.createTitledBorder("1. Search for an eBay Item"));
+    searchPanel.setMinimumSize(new Dimension(500, 180));
 
     JButton searchButton = new JButton("Search");
+    searchButton.setPreferredSize(new Dimension(100, 28));
 
     JPanel searchInputPanel = new JPanel(new BorderLayout(10, 10));
+
     searchInputPanel.add(new JLabel("Product name or keyword:"), BorderLayout.WEST);
+
     searchInputPanel.add(searchField, BorderLayout.CENTER);
     searchInputPanel.add(searchButton, BorderLayout.EAST);
 
     searchPanel.add(searchInputPanel, BorderLayout.NORTH);
     searchPanel.add(new JScrollPane(searchResultsTable), BorderLayout.CENTER);
-    searchPanel.setPreferredSize(new Dimension(900, 300));
+
+    // ---------------- Selling information section ----------------
 
     JPanel itemInformationPanel = new JPanel(new GridLayout(2, 2, 10, 10));
+
     itemInformationPanel.setBorder(
         BorderFactory.createTitledBorder("2. Enter Your Selling Information"));
 
     itemInformationPanel.add(new JLabel("Ideal selling price (USD):"));
     itemInformationPanel.add(idealPriceField);
+
     itemInformationPanel.add(new JLabel("Preparation time (minutes):"));
     itemInformationPanel.add(preparationTimeField);
 
@@ -162,7 +197,19 @@ public class SellingPriorityView extends JFrame {
     selectionPanel.add(itemInformationPanel, BorderLayout.CENTER);
     selectionPanel.add(addItemButton, BorderLayout.SOUTH);
 
+    // ---------------- Upper section ----------------
+
+    JPanel upperPanel = new JPanel(new BorderLayout(10, 10));
+
+    upperPanel.add(searchPanel, BorderLayout.CENTER);
+    upperPanel.add(selectionPanel, BorderLayout.SOUTH);
+
+    upperPanel.setMinimumSize(new Dimension(500, 300));
+
+    // ---------------- Added items section ----------------
+
     JPanel addedItemsPanel = new JPanel(new BorderLayout(10, 10));
+
     addedItemsPanel.setBorder(
         BorderFactory.createTitledBorder("3. Items Added to Your Selling List"));
 
@@ -171,22 +218,41 @@ public class SellingPriorityView extends JFrame {
     JButton confirmButton = new JButton("Confirm Items");
 
     JPanel bottomPanel = new JPanel(new BorderLayout(10, 10));
+
     bottomPanel.add(addedItemsPanel, BorderLayout.CENTER);
     bottomPanel.add(confirmButton, BorderLayout.SOUTH);
 
+    bottomPanel.setMinimumSize(new Dimension(500, 170));
+
+    // ---------------- Responsive layout ----------------
+
+    /*
+     * JSplitPane allows the seller to adjust the space occupied by
+     * the upper input section and the lower added-items section.
+     *
+     * This prevents the empty added-items table from taking up
+     * almost all the available space and squeezing the search area.
+     */
+    JSplitPane inputSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, upperPanel, bottomPanel);
+
+    inputSplitPane.setResizeWeight(0.55);
+    inputSplitPane.setContinuousLayout(true);
+    inputSplitPane.setOneTouchExpandable(true);
+    inputSplitPane.setDividerLocation(0.55);
+
     JPanel inputPage = new JPanel(new BorderLayout(10, 10));
+
     inputPage.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-    JPanel upperPanel = new JPanel(new BorderLayout(10, 10));
-    upperPanel.add(searchPanel, BorderLayout.CENTER);
-    upperPanel.add(selectionPanel, BorderLayout.SOUTH);
+    inputPage.add(inputSplitPane, BorderLayout.CENTER);
 
-    inputPage.add(upperPanel, BorderLayout.CENTER);
-    inputPage.add(bottomPanel, BorderLayout.SOUTH);
+    // ---------------- Button actions ----------------
 
     searchButton.addActionListener(event -> searchItems());
+
     addItemButton.addActionListener(event -> addSelectedItem());
-    confirmButton.addActionListener(event -> confirmItems());
+
+    confirmButton.addActionListener(event -> currentPageState.continueToNext());
 
     return inputPage;
   }
@@ -199,9 +265,11 @@ public class SellingPriorityView extends JFrame {
   private JPanel createResultsPage() {
 
     JPanel resultsPage = new JPanel(new BorderLayout(10, 10));
+
     resultsPage.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
     JLabel titleLabel = new JLabel("Your Selling Priority Results");
+
     titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
 
     JLabel explanationLabel =
@@ -213,10 +281,12 @@ public class SellingPriorityView extends JFrame {
                 + "</html>");
 
     JPanel headingPanel = new JPanel(new BorderLayout(10, 10));
+
     headingPanel.add(titleLabel, BorderLayout.NORTH);
     headingPanel.add(explanationLabel, BorderLayout.CENTER);
 
     resultsPage.add(headingPanel, BorderLayout.NORTH);
+
     resultsPage.add(new JScrollPane(resultTable), BorderLayout.CENTER);
 
     JButton continueButton = new JButton("Continue");
@@ -226,7 +296,8 @@ public class SellingPriorityView extends JFrame {
 
     resultsPage.add(buttonPanel, BorderLayout.SOUTH);
 
-    continueButton.addActionListener(event -> cardLayout.show(cardPanel, "NET_PROFIT"));
+    // The current State decides what Continue means.
+    continueButton.addActionListener(event -> currentPageState.continueToNext());
 
     return resultsPage;
   }
@@ -239,6 +310,7 @@ public class SellingPriorityView extends JFrame {
   private JPanel createNetProfitPage() {
 
     JPanel choicePage = new JPanel(new BorderLayout(10, 10));
+
     choicePage.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
     JLabel questionLabel =
@@ -252,6 +324,7 @@ public class SellingPriorityView extends JFrame {
     JButton noButton = new JButton("No, Finish");
 
     JPanel buttonPanel = new JPanel();
+
     buttonPanel.add(yesButton);
     buttonPanel.add(noButton);
 
@@ -266,7 +339,7 @@ public class SellingPriorityView extends JFrame {
                 "Net Profit",
                 JOptionPane.INFORMATION_MESSAGE));
 
-    noButton.addActionListener(event -> dispose());
+    noButton.addActionListener(event -> currentPageState.continueToNext());
 
     return choicePage;
   }
@@ -277,28 +350,34 @@ public class SellingPriorityView extends JFrame {
     String searchTerm = searchField.getText().trim();
 
     if (searchTerm.isEmpty()) {
+
       JOptionPane.showMessageDialog(
           this,
           "Please enter a product name or keyword.",
           "Missing Search Term",
           JOptionPane.WARNING_MESSAGE);
+
       return;
     }
 
     try {
+
       controller.searchItems(searchTerm);
 
       SellingPriorityViewModel viewModel = presenter.getViewModel();
 
       if (viewModel.hasError()) {
+
         JOptionPane.showMessageDialog(
             this, viewModel.getErrorMessage(), "Search Error", JOptionPane.ERROR_MESSAGE);
+
         return;
       }
 
       updateSearchResultsTable(viewModel);
 
       if (viewModel.getSearchResultRows().isEmpty()) {
+
         JOptionPane.showMessageDialog(
             this,
             "No matching items were found.",
@@ -307,6 +386,7 @@ public class SellingPriorityView extends JFrame {
       }
 
     } catch (RuntimeException exception) {
+
       JOptionPane.showMessageDialog(
           this,
           "Unable to search for items: " + exception.getMessage(),
@@ -339,71 +419,87 @@ public class SellingPriorityView extends JFrame {
     int selectedRow = searchResultsTable.getSelectedRow();
 
     if (selectedRow == -1) {
+
       JOptionPane.showMessageDialog(
           this,
           "Please select an item from the search results first.",
           "No Item Selected",
           JOptionPane.WARNING_MESSAGE);
+
       return;
     }
 
     String idealPriceText = idealPriceField.getText().trim();
+
     String preparationTimeText = preparationTimeField.getText().trim();
 
     BigDecimal idealPrice;
     int preparationTime;
 
     try {
+
       idealPrice = new BigDecimal(idealPriceText);
 
       if (idealPrice.compareTo(BigDecimal.ZERO) <= 0) {
+
         JOptionPane.showMessageDialog(
             this,
             "Ideal selling price must be greater than zero.",
             "Invalid Price",
             JOptionPane.WARNING_MESSAGE);
+
         return;
       }
 
     } catch (NumberFormatException exception) {
+
       JOptionPane.showMessageDialog(
           this,
           "Please enter a valid ideal selling price.",
           "Invalid Price",
           JOptionPane.WARNING_MESSAGE);
+
       return;
     }
 
     try {
+
       preparationTime = Integer.parseInt(preparationTimeText);
 
       if (preparationTime < 0) {
+
         JOptionPane.showMessageDialog(
             this,
             "Preparation time cannot be negative.",
             "Invalid Preparation Time",
             JOptionPane.WARNING_MESSAGE);
+
         return;
       }
 
     } catch (NumberFormatException exception) {
+
       JOptionPane.showMessageDialog(
           this,
           "Please enter a valid whole number for preparation time.",
           "Invalid Preparation Time",
           JOptionPane.WARNING_MESSAGE);
+
       return;
     }
 
     SellingPriorityViewModel viewModel = presenter.getViewModel();
+
     List<String[]> searchRows = viewModel.getSearchResultRows();
 
     if (selectedRow >= searchRows.size()) {
+
       JOptionPane.showMessageDialog(
           this,
           "The selected search result is no longer available. " + "Please search again.",
           "Selection Error",
           JOptionPane.ERROR_MESSAGE);
+
       return;
     }
 
@@ -433,29 +529,37 @@ public class SellingPriorityView extends JFrame {
   private void confirmItems() {
 
     if (pendingItems.isEmpty()) {
+
       JOptionPane.showMessageDialog(
           this,
           "Please add at least one item before confirming.",
           "No Items Added",
           JOptionPane.WARNING_MESSAGE);
+
       return;
     }
 
     try {
+
       controller.execute(pendingItems);
 
       SellingPriorityViewModel viewModel = presenter.getViewModel();
 
       if (viewModel.hasError()) {
+
         JOptionPane.showMessageDialog(
             this, viewModel.getErrorMessage(), "Selling Priority Error", JOptionPane.ERROR_MESSAGE);
+
         return;
       }
 
       updateResultsTable(viewModel);
-      cardLayout.show(cardPanel, "RESULTS");
+
+      // Move to the Results State after successful calculation.
+      changeState(new ResultsPageState());
 
     } catch (RuntimeException exception) {
+
       JOptionPane.showMessageDialog(
           this,
           "Unable to calculate selling priority: " + exception.getMessage(),
@@ -477,6 +581,68 @@ public class SellingPriorityView extends JFrame {
 
     for (String[] row : rows) {
       resultTableModel.addRow(row);
+    }
+  }
+
+  // ============================================================
+  // State Pattern
+  // ============================================================
+
+  /** Defines the behavior shared by the different pages. */
+  private interface PageState {
+
+    /** Displays the page represented by this state. */
+    void showPage();
+
+    /** Performs the action associated with continuing from this page. */
+    void continueToNext();
+  }
+
+  /** State for searching and entering seller information. */
+  private class InputPageState implements PageState {
+
+    @Override
+    public void showPage() {
+      cardLayout.show(cardPanel, "INPUT");
+    }
+
+    @Override
+    public void continueToNext() {
+
+      // Confirm the seller's items before moving to the results page.
+      confirmItems();
+    }
+  }
+
+  /** State for displaying the ranked selling priority results. */
+  private class ResultsPageState implements PageState {
+
+    @Override
+    public void showPage() {
+      cardLayout.show(cardPanel, "RESULTS");
+    }
+
+    @Override
+    public void continueToNext() {
+
+      // Move to the final page.
+      changeState(new NetProfitPageState());
+    }
+  }
+
+  /** State for asking whether the seller wants to view net profit. */
+  private class NetProfitPageState implements PageState {
+
+    @Override
+    public void showPage() {
+      cardLayout.show(cardPanel, "NET_PROFIT");
+    }
+
+    @Override
+    public void continueToNext() {
+
+      // Finish the current workflow.
+      dispose();
     }
   }
 }
