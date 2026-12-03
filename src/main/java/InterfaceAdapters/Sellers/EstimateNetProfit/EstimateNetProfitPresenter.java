@@ -24,7 +24,7 @@ public class EstimateNetProfitPresenter implements EstimateNetProfitOutputBounda
   /** Creates a presenter using US dollar formatting. */
   public EstimateNetProfitPresenter() {
 
-    //Formats monetary values as USD because the use case uses the eBay US marketplace.
+    // Formats monetary values as USD because the use case uses the eBay US marketplace.
     currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
     percentFormat = NumberFormat.getNumberInstance(Locale.US);
     percentFormat.setMinimumFractionDigits(2);
