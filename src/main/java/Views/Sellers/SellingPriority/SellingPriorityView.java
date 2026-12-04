@@ -4,10 +4,13 @@ import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityController;
 import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityPresenter;
 import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityViewModel;
 import UseCases.Sellers.SellingPriority.SellingPriorityItemInputData;
+import Views.Sellers.EstimateNetProfit.EstimateNetProfitFactory;
+import Views.Sellers.EstimateNetProfit.EstimateNetProfitView;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GridLayout;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -331,13 +334,20 @@ public class SellingPriorityView extends JFrame {
     choicePage.add(buttonPanel, BorderLayout.SOUTH);
 
     yesButton.addActionListener(
-        event ->
+        event -> {
+          try {
+            EstimateNetProfitView netProfitView = EstimateNetProfitFactory.createView();
+
+            netProfitView.setVisible(true);
+
+          } catch (IOException exception) {
             JOptionPane.showMessageDialog(
                 this,
-                "The Net Profit feature will be connected after "
-                    + "the two branches are integrated.",
-                "Net Profit",
-                JOptionPane.INFORMATION_MESSAGE));
+                "Unable to open Estimate Net Profit: " + exception.getMessage(),
+                "Initialization Error",
+                JOptionPane.ERROR_MESSAGE);
+          }
+        });
 
     noButton.addActionListener(event -> currentPageState.continueToNext());
 
