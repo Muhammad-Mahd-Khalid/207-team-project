@@ -145,12 +145,16 @@ class ItemPricingPanelTest {
   void selectionListenerReceivesChosenListing() throws Exception {
     final ItemPricingPanel panel = panelWith(term -> sampleItems());
     final List<String> selected = new ArrayList<>();
-    panel.addListingSelectionListener(row -> selected.add(row == null ? "none" : row.getTitle()));
+    panel.addListingSelectionListener(
+        (item, url) -> selected.add(item == null ? "none" : item.getTitle() + " " + url));
     search(panel, "camera");
 
     final JTable listings = find(panel, "listingTable", JTable.class);
     listings.setRowSelectionInterval(1, 1);
-    assertEquals("Camera 1", selected.get(selected.size() - 1));
+    assertEquals(
+        "Camera 1 https://www.ebay.com/itm/100000000001", selected.get(selected.size() - 1));
+    search(panel, "camera");
+    assertEquals("none", selected.get(selected.size() - 1));
     assertNotNull(listings);
     assertFalse(selected.isEmpty());
   }

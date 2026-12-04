@@ -1,5 +1,6 @@
 package Views.Buyers.ItemPricing;
 
+import Entities.Item;
 import InterfaceAdapters.Buyers.ItemPricing.ItemPricingController;
 import InterfaceAdapters.Buyers.ItemPricing.ItemPricingState;
 import InterfaceAdapters.Buyers.ItemPricing.ItemPricingState.ListingRow;
@@ -17,7 +18,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -32,8 +33,9 @@ import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Swing view for the Item Pricing use case. Only shows what the view model's state says and
- * forwards the search to the controller.
+ * Swing view for UC3 "Get item pricing data". It only shows what the view model's state says and
+ * forwards the search to the controller. The search runs on a worker thread so the window never
+ * freezes, and results are drawn on the event dispatch thread.
  */
 public class ItemPricingPanel extends JPanel {
   static final String[] PRICE_COLUMNS = {
@@ -54,7 +56,7 @@ public class ItemPricingPanel extends JPanel {
   private final JLabel reliabilityLevel = new JLabel(" ");
   private final JTextArea reliabilityDetail = wrappedText();
   private final JTextArea notes = wrappedText();
-  private final List<Consumer<ListingRow>> selectionListeners = new ArrayList<>();
+  private final List<BiConsumer<Item, String>> selectionListeners = new ArrayList<>();
   private List<ListingRow> shownListings = Collections.emptyList();
   private boolean busy;
 
@@ -73,7 +75,14 @@ public class ItemPricingPanel extends JPanel {
     searchField.addActionListener(event -> search());
     searchButton.addActionListener(event -> search());
     listingTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-    listingTable.getSelectionModel().addListSelectionListener(event -> notifySelection());
+    listingTable
+        .getSelectionModel()
+        .addListSelectionListener(
+            event -> {
+              if (!event.getValueIsAdjusting()) {
+                notifySelection();
+              }
+            });
     listingTable.addMouseListener(
         new MouseAdapter() {
           @Override
@@ -95,8 +104,13 @@ public class ItemPricingPanel extends JPanel {
     render(viewModel.getState());
   }
 
-  /** Registers a callback for the listing the user selects; null means the selection cleared. */
-  public void addListingSelectionListener(Consumer<ListingRow> listener) {
+  /**
+   * Registers a callback for the listing the user selects. It receives the item and its eBay link,
+   * or null and null when the selection is cleared (including when a new search replaces the
+   * table). This is the same shape as the wishlist panel's setSelectedItem, so a method reference
+   * can connect them.
+   */
+  public void addListingSelectionListener(BiConsumer<Item, String> listener) {
     selectionListeners.add(listener);
   }
 
@@ -242,8 +256,10 @@ public class ItemPricingPanel extends JPanel {
 
   private void notifySelection() {
     final ListingRow selected = selectedListing();
-    for (Consumer<ListingRow> listener : selectionListeners) {
-      listener.accept(selected);
+    final Item item = selected == null ? null : selected.getItem();
+    final String url = selected == null ? null : selected.getUrl();
+    for (BiConsumer<Item, String> listener : selectionListeners) {
+      listener.accept(item, url);
     }
   }
 

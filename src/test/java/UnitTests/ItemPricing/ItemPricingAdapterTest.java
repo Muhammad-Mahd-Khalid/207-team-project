@@ -25,10 +25,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Tests for the Item Pricing controller, presenter and view model, using fakes data for all
- * boundaries.
- */
+/** Tests for the UC3 controller, presenter and view model, using fakes at both boundaries. */
 class ItemPricingAdapterTest {
 
   private static Item item(String id, double price, String condition, Double feedback) {
@@ -117,6 +114,7 @@ class ItemPricingAdapterTest {
     new ItemPricingPresenter(viewModel).prepareSuccessView(sampleData(0, 0, true));
     final List<ItemPricingState.ListingRow> rows = viewModel.getState().getListings();
 
+    assertEquals("v1|123456789012|0", rows.get(0).getItem().getItemId());
     assertEquals("1,234.50 USD", rows.get(0).getPrice());
     assertEquals("99.5% positive", rows.get(0).getSeller());
     assertEquals("https://www.ebay.com/itm/123456789012", rows.get(0).getUrl());

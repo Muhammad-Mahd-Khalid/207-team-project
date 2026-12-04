@@ -13,8 +13,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Presenter for Item Pricing Analysis. Converts the analysed output data into an {@link
- * ItemPricingState} and passes it to the view model.
+ * Presenter for UC3. Owns all wording and number formatting: it turns the analysed output data into
+ * an {@link ItemPricingState} and hands it to the view model.
  */
 public class ItemPricingPresenter implements ItemPricingOutputBoundary {
   static final String OVERALL_LABEL = "All conditions";
@@ -85,6 +85,7 @@ public class ItemPricingPresenter implements ItemPricingOutputBoundary {
     final String seller =
         feedback == null ? "Seller rating unknown" : percent(feedback) + " positive";
     return new ListingRow(
+        item,
         item.getItemId(),
         item.getTitle(),
         money(item.getPrice(), currency),
@@ -131,8 +132,9 @@ public class ItemPricingPresenter implements ItemPricingOutputBoundary {
   }
 
   /**
-   * Builds the eBay web link from a Browse API item id. Returns an empty string when no such id can
-   * be found.
+   * Builds the eBay web link from a Browse API item id such as "v1|123456789012|0". The Item entity
+   * carries no URL, so the number in the middle is the public listing id. Returns an empty string
+   * when no such id can be found.
    */
   static String listingUrl(String itemId) {
     if (itemId == null) {

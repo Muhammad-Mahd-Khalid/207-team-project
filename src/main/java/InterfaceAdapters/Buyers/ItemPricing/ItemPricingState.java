@@ -1,10 +1,14 @@
 package InterfaceAdapters.Buyers.ItemPricing;
 
+import Entities.Item;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Display-ready state for Item Pricing. Presenters build a new state for every result. */
+/**
+ * Display-ready state for UC3. Everything here is already formatted text, so a view only has to
+ * place it on screen. Immutable; the presenter builds a new state for every result.
+ */
 public class ItemPricingState {
   private final String searchTerm;
   private final String errorMessage;
@@ -142,8 +146,12 @@ public class ItemPricingState {
     }
   }
 
-  /** One formatted listing of the result table. */
+  /**
+   * One formatted listing of the result table. It also keeps the Item it was made from, so a view
+   * can hand the selected listing to another use case (for example the wishlist).
+   */
   public static class ListingRow {
+    private final Item item;
     private final String itemId;
     private final String title;
     private final String price;
@@ -153,13 +161,25 @@ public class ItemPricingState {
 
     /** Construct a listing row. url may be empty when no link could be derived. */
     public ListingRow(
-        String itemId, String title, String price, String condition, String seller, String url) {
+        Item item,
+        String itemId,
+        String title,
+        String price,
+        String condition,
+        String seller,
+        String url) {
+      this.item = item;
       this.itemId = itemId;
       this.title = title;
       this.price = price;
       this.condition = condition;
       this.seller = seller;
       this.url = url;
+    }
+
+    /** Returns the entity this row was made from. */
+    public Item getItem() {
+      return item;
     }
 
     public String getItemId() {
