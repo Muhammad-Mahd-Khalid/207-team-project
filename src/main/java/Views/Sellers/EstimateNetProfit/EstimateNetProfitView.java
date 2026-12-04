@@ -11,7 +11,10 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.table.DefaultTableModel;
 
 /** View for the Estimate Net Profit use case. */
 public class EstimateNetProfitView extends JFrame {
@@ -34,6 +37,8 @@ public class EstimateNetProfitView extends JFrame {
   private final JLabel averageMarketPriceLabel;
   private final JLabel numberOfListingsLabel;
 
+  private final DefaultTableModel priceScenarioTableModel;
+
   /**
    * Creates the Estimate Net Profit view.
    *
@@ -48,7 +53,7 @@ public class EstimateNetProfitView extends JFrame {
 
     setTitle("Estimate Net Profit");
     setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-    setSize(800, 600);
+    setSize(1000, 750);
     setLocationRelativeTo(null);
 
     searchTermField = new JTextField();
@@ -66,27 +71,44 @@ public class EstimateNetProfitView extends JFrame {
     averageMarketPriceLabel = new JLabel("N/A");
     numberOfListingsLabel = new JLabel("0");
 
+    priceScenarioTableModel =
+        new DefaultTableModel(
+            new Object[] {
+              "Selling Price (USD)",
+              "eBay Fee (USD)",
+              "Total Cost (USD)",
+              "Net Profit (USD)",
+              "Profit Margin"
+            },
+            0) {
+          @Override
+          public boolean isCellEditable(int row, int column) {
+            return false;
+          }
+        };
+
     initializeUI();
   }
 
   /** Initializes the Swing components for the view. */
   private void initializeUI() {
+
     JPanel inputPanel = new JPanel(new GridLayout(6, 2, 10, 10));
     inputPanel.setBorder(BorderFactory.createTitledBorder("Seller Information"));
 
     inputPanel.add(new JLabel("Product Search Term:"));
     inputPanel.add(searchTermField);
 
-    inputPanel.add(new JLabel("Target Selling Price:"));
+    inputPanel.add(new JLabel("Target Selling Price (USD):"));
     inputPanel.add(targetSellingPriceField);
 
-    inputPanel.add(new JLabel("Buyer Shipping Charge:"));
+    inputPanel.add(new JLabel("Buyer Shipping Charge (USD):"));
     inputPanel.add(buyerShippingChargeField);
 
-    inputPanel.add(new JLabel("Seller Shipping Cost:"));
+    inputPanel.add(new JLabel("Seller Shipping Cost (USD):"));
     inputPanel.add(sellerShippingCostField);
 
-    inputPanel.add(new JLabel("Packaging Cost:"));
+    inputPanel.add(new JLabel("Packaging Cost (USD):"));
     inputPanel.add(packagingCostField);
 
     JButton calculateButton = new JButton("Calculate Net Profit");
@@ -98,34 +120,47 @@ public class EstimateNetProfitView extends JFrame {
     JPanel resultPanel = new JPanel(new GridLayout(8, 2, 10, 10));
     resultPanel.setBorder(BorderFactory.createTitledBorder("Estimated Results"));
 
-    resultPanel.add(new JLabel("eBay Fee:"));
+    resultPanel.add(new JLabel("Estimated eBay Fee (USD):"));
     resultPanel.add(ebayFeeLabel);
 
-    resultPanel.add(new JLabel("Total Selling Cost:"));
+    resultPanel.add(new JLabel("Total Selling Cost (USD):"));
     resultPanel.add(totalSellingCostLabel);
 
-    resultPanel.add(new JLabel("Net Profit:"));
+    resultPanel.add(new JLabel("Net Profit (USD):"));
     resultPanel.add(netProfitLabel);
 
     resultPanel.add(new JLabel("Profit Margin:"));
     resultPanel.add(profitMarginLabel);
 
-    resultPanel.add(new JLabel("Lowest Market Price:"));
+    resultPanel.add(new JLabel("Lowest Market Price (USD):"));
     resultPanel.add(lowestMarketPriceLabel);
 
-    resultPanel.add(new JLabel("Highest Market Price:"));
+    resultPanel.add(new JLabel("Highest Market Price (USD):"));
     resultPanel.add(highestMarketPriceLabel);
 
-    resultPanel.add(new JLabel("Average Market Price:"));
+    resultPanel.add(new JLabel("Average Market Price (USD):"));
     resultPanel.add(averageMarketPriceLabel);
 
     resultPanel.add(new JLabel("Number of Listings:"));
     resultPanel.add(numberOfListingsLabel);
 
-    JPanel mainPanel = new JPanel(new GridLayout(1, 2, 15, 15));
+    JPanel topPanel = new JPanel(new GridLayout(1, 2, 15, 15));
+    topPanel.add(inputPanel);
+    topPanel.add(resultPanel);
+
+    JTable priceScenarioTable = new JTable(priceScenarioTableModel);
+    priceScenarioTable.setFillsViewportHeight(true);
+
+    JScrollPane tableScrollPane = new JScrollPane(priceScenarioTable);
+
+    JPanel comparisonPanel = new JPanel(new BorderLayout());
+    comparisonPanel.setBorder(BorderFactory.createTitledBorder("Price Scenario Comparison (USD)"));
+    comparisonPanel.add(tableScrollPane, BorderLayout.CENTER);
+
+    JPanel mainPanel = new JPanel(new BorderLayout(10, 15));
     mainPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-    mainPanel.add(inputPanel);
-    mainPanel.add(resultPanel);
+    mainPanel.add(topPanel, BorderLayout.NORTH);
+    mainPanel.add(comparisonPanel, BorderLayout.CENTER);
 
     add(mainPanel, BorderLayout.CENTER);
   }
@@ -151,6 +186,13 @@ public class EstimateNetProfitView extends JFrame {
       double sellerShippingCost = Double.parseDouble(sellerShippingCostField.getText());
 
       double packagingCost = Double.parseDouble(packagingCostField.getText());
+
+      if (!Double.isFinite(targetSellingPrice)
+          || !Double.isFinite(buyerShippingCharge)
+          || !Double.isFinite(sellerShippingCost)
+          || !Double.isFinite(packagingCost)) {
+        throw new IllegalArgumentException("Costs and prices must be finite numbers.");
+      }
 
       if (targetSellingPrice < 0
           || buyerShippingCharge < 0
@@ -181,8 +223,9 @@ public class EstimateNetProfitView extends JFrame {
     }
   }
 
-  /** Updates the result labels using the presenter. */
+  /** Updates the result labels and price comparison table using the presenter. */
   private void updateResults() {
+
     ebayFeeLabel.setText(presenter.getEbayFee());
     totalSellingCostLabel.setText(presenter.getTotalSellingCost());
     netProfitLabel.setText(presenter.getNetProfit());
@@ -192,5 +235,11 @@ public class EstimateNetProfitView extends JFrame {
     highestMarketPriceLabel.setText(presenter.getHighestMarketPrice());
     averageMarketPriceLabel.setText(presenter.getAverageMarketPrice());
     numberOfListingsLabel.setText(presenter.getNumberOfListings());
+
+    priceScenarioTableModel.setRowCount(0);
+
+    for (String[] scenario : presenter.getPriceScenarios()) {
+      priceScenarioTableModel.addRow(scenario);
+    }
   }
 }

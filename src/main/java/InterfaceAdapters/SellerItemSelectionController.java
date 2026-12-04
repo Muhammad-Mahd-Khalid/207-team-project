@@ -1,5 +1,10 @@
 package InterfaceAdapters;
 
+import Views.Sellers.EstimateNetProfit.EstimateNetProfitFactory;
+import Views.Sellers.EstimateNetProfit.EstimateNetProfitView;
+import java.io.IOException;
+import javax.swing.JOptionPane;
+
 /** Controller for routing sellers to the appropriate use case. */
 public class SellerItemSelectionController {
 
@@ -21,7 +26,13 @@ public class SellerItemSelectionController {
 
   /** Opens the Estimate Net Profit flow. */
   public void openEstimateNetProfit() {
-    // Navigation will be connected after the Estimate Net Profit View is created.
+    try {
+      EstimateNetProfitView view = EstimateNetProfitFactory.createView();
+      view.setVisible(true);
+    } catch (IOException e) {
+      JOptionPane.showMessageDialog(
+          null, "Unable to load eBay API configuration.", "Error", JOptionPane.ERROR_MESSAGE);
+    }
   }
 
   /** Opens the Selling Priority flow. */
