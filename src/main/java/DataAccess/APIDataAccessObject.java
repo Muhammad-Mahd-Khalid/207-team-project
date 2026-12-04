@@ -3,8 +3,8 @@ package DataAccess;
 import Entities.Item;
 import Entities.ItemFactory;
 import UseCases.Buyers.ItemPricing.ItemPricingDataAccessInterface;
-import UseCases.Sellers.SellingPriority.SellingPriorityDataAccessInterface;
 import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitDataAccessInterface;
+import UseCases.Sellers.SellingPriority.SellingPriorityDataAccessInterface;
 import com.ebay.api.client.auth.oauth2.CredentialUtil;
 import com.ebay.api.client.auth.oauth2.OAuth2Api;
 import com.ebay.api.client.auth.oauth2.model.AccessToken;
@@ -28,7 +28,9 @@ import org.json.JSONObject;
 
 /** Main API Data Access Object. Handles eBay OAuth on construct */
 public class APIDataAccessObject
-    implements ItemPricingDataAccessInterface, SellingPriorityDataAccessInterface, EstimateNetProfitDataAccessInterface {
+    implements ItemPricingDataAccessInterface,
+        SellingPriorityDataAccessInterface,
+        EstimateNetProfitDataAccessInterface {
   private final String SCOPE_PRODUCTION = "https://api.ebay.com/oauth/api_scope";
   private final String BASE_URL_OAUTH = "https://api.ebay.com/buy/browse/v1/item_summary/search";
   private String baseUrlApi = "https://api.ebay.com";
