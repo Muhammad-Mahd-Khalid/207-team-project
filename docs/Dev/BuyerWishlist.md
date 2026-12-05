@@ -10,17 +10,10 @@ list after a successful save. A failed write keeps the previous file and list.
 
 ## Buyer view integration
 
-Create the panel on the Swing event dispatch thread and add it to the buyer view:
-
-```java
-BuyerWishlistPanel wishlist = BuyerWishlistFactory.create(Path.of("data", "buyer-wishlist.json"));
-wishlist.setSelectedItem(selectedItem, itemWebUrl);
-```
-
-Pass the listing URL (eBay's `itemWebUrl`) with the selected item. The current
-search data access returns `Item` objects without that URL. Call
-`setSelectedItem(null, null)` to clear the selection and `refreshWishlist()` when
-opening the wishlist tab.
+The main application adds the Wishlist panel below the pricing results. Select a
+listing, then click **Add to Wishlist**. The buyer view passes the selected item
+and its eBay link to Wishlist. Saved entries are loaded from
+`data/buyer-wishlist.json` when the application starts.
 
 ## Run the demo and tests
 

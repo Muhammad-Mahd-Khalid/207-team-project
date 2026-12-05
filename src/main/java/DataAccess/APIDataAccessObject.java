@@ -29,9 +29,10 @@ public class APIDataAccessObject implements ItemPricingDataAccessInterface {
   private final String SCOPE_PRODUCTION = "https://api.ebay.com/oauth/api_scope";
   private final String BASE_URL_OAUTH = "https://api.ebay.com/buy/browse/v1/item_summary/search";
   private String baseUrlApi = "https://api.ebay.com";
-  private static final String MARKETPLACE = "EBAY_US";
+  private static final String MARKETPLACE =
+      "EBAY_US"; // TODO: Add UI logic to toggle marketplace location to set this.
   private static final int PAGE_SIZE = 200; // Pagination constant for browse API. Max 200.
-  private final ItemFactory itemFactory = new ItemFactory();
+  private static final ItemFactory ITEM_FACTORY = new ItemFactory();
 
   private final String APIConfigFile;
   private Optional<AccessToken> ApplicationAccessToken;
@@ -51,7 +52,7 @@ public class APIDataAccessObject implements ItemPricingDataAccessInterface {
     OAuthResponse response =
         instancedAPI.getApplicationToken(Environment.PRODUCTION, List.of(SCOPE_PRODUCTION));
 
-    // Log the full response to see any error messages from eBay
+    // Log the full response to see any error messages from eBay. REMOVE BEFORE FINAL PROD BUILD.
     System.out.println("OAuth Response: " + response);
 
     this.ApplicationAccessToken = response.getAccessToken();
@@ -103,6 +104,10 @@ public class APIDataAccessObject implements ItemPricingDataAccessInterface {
       String body = response.body() == null ? "" : response.body().string();
       // Retry if the AuthToken has expired
       if (response.code() == 401 && !isRetry) {
+        OAuth2Api instancedAPI = new OAuth2Api();
+        OAuthResponse reAuthResponse =
+            instancedAPI.getApplicationToken(Environment.PRODUCTION, List.of(SCOPE_PRODUCTION));
+        this.ApplicationAccessToken = reAuthResponse.getAccessToken();
         return search(term, true);
       }
       if (response.code() == 429) {
@@ -116,7 +121,7 @@ public class APIDataAccessObject implements ItemPricingDataAccessInterface {
   }
 
   /** Returns a list of Item entities, given an eBay API search JSONObject. */
-  List<Item> parseItems(JSONObject root) {
+  static List<Item> parseItems(JSONObject root) {
     JSONArray summaries = root.optJSONArray("itemSummaries");
     List<Item> items = new ArrayList<>();
     if (summaries == null) {
@@ -130,7 +135,7 @@ public class APIDataAccessObject implements ItemPricingDataAccessInterface {
       }
       try {
         items.add(
-            itemFactory.create(
+            ITEM_FACTORY.create(
                 s.optString("itemId", null),
                 s.optString("title", null),
                 price.optString("value", null),
