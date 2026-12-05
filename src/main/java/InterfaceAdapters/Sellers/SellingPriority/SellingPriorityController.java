@@ -3,6 +3,8 @@ package InterfaceAdapters.Sellers.SellingPriority;
 import UseCases.Sellers.SellingPriority.SellingPriorityInputBoundary;
 import UseCases.Sellers.SellingPriority.SellingPriorityInputData;
 import UseCases.Sellers.SellingPriority.SellingPriorityItemInputData;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -13,6 +15,7 @@ import java.util.List;
 public class SellingPriorityController {
 
   private final SellingPriorityInputBoundary interactor;
+  private final List<SellingPriorityItemInputData> pendingItems = new ArrayList<>();
 
   /**
    * Creates the Selling Priority controller.
@@ -24,18 +27,29 @@ public class SellingPriorityController {
   }
 
   /**
-   * Executes the Selling Priority use case for a batch of items.
+   * Adds one seller item to the batch.
    *
-   * @param items the input information for all seller items
+   * @param itemName the name of the item
+   * @param condition the condition of the item
+   * @param category the category of the item
+   * @param idealPrice the ideal selling price
+   * @param preparationTime the estimated preparation time in minutes
    */
-  public void execute(List<SellingPriorityItemInputData> items) {
+  public void addItem(
+      String itemName,
+      String condition,
+      String category,
+      BigDecimal idealPrice,
+      int preparationTime) {
 
-    SellingPriorityInputData inputData = null;
+    pendingItems.add(
+        new SellingPriorityItemInputData(
+            itemName, condition, category, idealPrice, preparationTime));
+  }
 
-    if (items != null) {
-      inputData = new SellingPriorityInputData(items);
-    }
-
+  /** Executes the Selling Priority use case for all added items. */
+  public void execute() {
+    SellingPriorityInputData inputData = new SellingPriorityInputData(pendingItems);
     interactor.execute(inputData);
   }
 
