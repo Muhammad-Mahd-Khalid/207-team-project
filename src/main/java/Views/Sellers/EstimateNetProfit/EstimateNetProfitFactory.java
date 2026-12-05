@@ -2,6 +2,7 @@ package Views.Sellers.EstimateNetProfit;
 
 import InterfaceAdapters.Sellers.EstimateNetProfit.EstimateNetProfitController;
 import InterfaceAdapters.Sellers.EstimateNetProfit.EstimateNetProfitPresenter;
+import UseCases.Sellers.EstimateNetProfit.EbayFeeStrategy;
 import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitDataAccessInterface;
 import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitInteractor;
 
@@ -14,16 +15,16 @@ public class EstimateNetProfitFactory {
    * @param dataAccess the data access interface shared by the application
    * @return the configured Estimate Net Profit view
    */
-  public static EstimateNetProfitView createView(
-          EstimateNetProfitDataAccessInterface dataAccess) {
+  public static EstimateNetProfitView createView(EstimateNetProfitDataAccessInterface dataAccess) {
 
     EstimateNetProfitPresenter presenter = new EstimateNetProfitPresenter();
 
-    EstimateNetProfitInteractor interactor =
-            new EstimateNetProfitInteractor(dataAccess, presenter);
+    EbayFeeStrategy feeStrategy = new EbayFeeStrategy();
 
-    EstimateNetProfitController controller =
-            new EstimateNetProfitController(interactor);
+    EstimateNetProfitInteractor interactor =
+        new EstimateNetProfitInteractor(dataAccess, presenter, feeStrategy);
+
+    EstimateNetProfitController controller = new EstimateNetProfitController(interactor);
 
     return new EstimateNetProfitView(controller, presenter);
   }

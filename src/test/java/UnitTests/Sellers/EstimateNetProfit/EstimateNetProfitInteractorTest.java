@@ -4,6 +4,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import Entities.Item;
+import UseCases.Sellers.EstimateNetProfit.EbayFeeStrategy;
 import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitDataAccessInterface;
 import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitInputData;
 import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitInteractor;
@@ -43,7 +44,7 @@ class EstimateNetProfitInteractorTest {
     TestOutputBoundary outputBoundary = new TestOutputBoundary();
 
     EstimateNetProfitInteractor interactor =
-        new EstimateNetProfitInteractor(dataAccess, outputBoundary);
+        new EstimateNetProfitInteractor(dataAccess, outputBoundary, new EbayFeeStrategy());
 
     EstimateNetProfitInputData input =
         new EstimateNetProfitInputData("headphones", 250.0, 20.0, 20.0, 5.0);
@@ -68,7 +69,7 @@ class EstimateNetProfitInteractorTest {
     TestOutputBoundary outputBoundary = new TestOutputBoundary();
 
     EstimateNetProfitInteractor interactor =
-        new EstimateNetProfitInteractor(dataAccess, outputBoundary);
+        new EstimateNetProfitInteractor(dataAccess, outputBoundary, new EbayFeeStrategy());
     EstimateNetProfitInputData input =
         new EstimateNetProfitInputData("headphones", 250.0, 20.0, 20.0, 5.0);
 

@@ -10,6 +10,7 @@ public class EstimateNetProfitInteractor implements EstimateNetProfitInputBounda
 
   private final EstimateNetProfitDataAccessInterface dataAccess;
   private final EstimateNetProfitOutputBoundary outputBoundary;
+  private final SellingFeeStrategy feeStrategy;
 
   /**
    * Creates an EstimateNetProfitInteractor with the given data access object.
@@ -19,9 +20,12 @@ public class EstimateNetProfitInteractor implements EstimateNetProfitInputBounda
    */
   public EstimateNetProfitInteractor(
       EstimateNetProfitDataAccessInterface dataAccess,
-      EstimateNetProfitOutputBoundary outputBoundary) {
+      EstimateNetProfitOutputBoundary outputBoundary,
+      SellingFeeStrategy feeStrategy) {
+
     this.dataAccess = dataAccess;
     this.outputBoundary = outputBoundary;
+    this.feeStrategy = feeStrategy;
   }
 
   /**
@@ -37,7 +41,7 @@ public class EstimateNetProfitInteractor implements EstimateNetProfitInputBounda
 
     double saleAmount = inputData.getTargetSellingPrice() + inputData.getBuyerShippingCharge();
 
-    double ebayFee = calculateEbayFee(saleAmount);
+    double ebayFee = feeStrategy.calculateFee(saleAmount);
     double totalSellingCost =
         ebayFee + inputData.getSellerShippingCost() + inputData.getPackagingCost();
 
@@ -119,7 +123,7 @@ public class EstimateNetProfitInteractor implements EstimateNetProfitInputBounda
       double packagingCost) {
 
     double saleAmount = sellingPrice + buyerShippingCharge;
-    double ebayFee = calculateEbayFee(saleAmount);
+    double ebayFee = feeStrategy.calculateFee(saleAmount);
 
     double totalSellingCost = ebayFee + sellerShippingCost + packagingCost;
 
@@ -132,31 +136,5 @@ public class EstimateNetProfitInteractor implements EstimateNetProfitInputBounda
 
     return new EstimateNetProfitOutputData.PriceScenario(
         sellingPrice, ebayFee, totalSellingCost, netProfit, profitMargin);
-  }
-
-  /*
-   * Estimate eBay fees using simplified project-defined fee assumptions
-   * for the eBay US marketplace.
-   *
-   * All monetary values in this use case are expressed in USD.
-   * Actual eBay fees may vary depending on item category, seller account,
-   * and eBay policies.
-   */
-  private double calculateEbayFee(double saleAmount) {
-    double fee;
-
-    if (saleAmount <= 7500.0) {
-      fee = saleAmount * 0.136;
-    } else {
-      fee = 7500.0 * 0.136 + (saleAmount - 7500.0) * 0.0235;
-    }
-
-    if (saleAmount <= 10.0) {
-      fee += 0.30;
-    } else {
-      fee += 0.40;
-    }
-
-    return fee;
   }
 }
