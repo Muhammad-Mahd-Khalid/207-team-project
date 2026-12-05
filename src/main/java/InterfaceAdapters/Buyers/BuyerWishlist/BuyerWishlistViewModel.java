@@ -1,22 +1,20 @@
 package InterfaceAdapters.Buyers.BuyerWishlist;
 
-import UseCases.Buyers.BuyerWishlist.BuyerWishlistOutputData;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
-import java.util.Collections;
+import java.util.List;
 
 /** Holds the latest wishlist result for the panel. */
 public class BuyerWishlistViewModel {
   private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
-  private BuyerWishlistOutputData state =
-      new BuyerWishlistOutputData(Collections.emptyList(), "", true);
+  private BuyerWishlistState state = new BuyerWishlistState(List.of(), "", true);
 
-  public BuyerWishlistOutputData getState() {
+  public BuyerWishlistState getState() {
     return state;
   }
 
   /** Updates the result and notifies the panel. */
-  public void setState(BuyerWishlistOutputData state) {
+  public void setState(BuyerWishlistState state) {
     this.state = state;
     changes.firePropertyChange("wishlist", null, state);
   }

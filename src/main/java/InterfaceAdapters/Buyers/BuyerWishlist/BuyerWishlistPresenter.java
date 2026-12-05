@@ -14,6 +14,7 @@ public class BuyerWishlistPresenter implements BuyerWishlistOutputBoundary {
 
   @Override
   public void present(BuyerWishlistOutputData result) {
-    model.setState(result);
+    model.setState(
+        new BuyerWishlistState(result.getItems(), result.getMessage(), result.isSuccess()));
   }
 }

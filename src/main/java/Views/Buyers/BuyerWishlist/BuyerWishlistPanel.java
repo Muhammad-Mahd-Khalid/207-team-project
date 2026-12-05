@@ -3,8 +3,8 @@ package Views.Buyers.BuyerWishlist;
 import Entities.Item;
 import Entities.WishlistEntry;
 import InterfaceAdapters.Buyers.BuyerWishlist.BuyerWishlistController;
+import InterfaceAdapters.Buyers.BuyerWishlist.BuyerWishlistState;
 import InterfaceAdapters.Buyers.BuyerWishlist.BuyerWishlistViewModel;
-import UseCases.Buyers.BuyerWishlist.BuyerWishlistOutputData;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -78,7 +78,7 @@ public class BuyerWishlistPanel extends JPanel {
     table.getSelectionModel().addListSelectionListener(event -> updateButtons());
     model.addPropertyChangeListener(
         event -> {
-          BuyerWishlistOutputData state = (BuyerWishlistOutputData) event.getNewValue();
+          BuyerWishlistState state = (BuyerWishlistState) event.getNewValue();
           if (SwingUtilities.isEventDispatchThread()) {
             render(state);
           } else {
@@ -130,7 +130,7 @@ public class BuyerWishlistPanel extends JPanel {
     }.execute();
   }
 
-  private void render(BuyerWishlistOutputData state) {
+  private void render(BuyerWishlistState state) {
     rows.setRowCount(0);
     for (WishlistEntry entry : state.getItems()) {
       Item item = entry.getItem();
