@@ -1,7 +1,10 @@
 package Program;
 
 import DataAccess.APIDataAccessObject;
+import UseCases.Buyers.ItemPricing.ItemPricingDataAccessInterface;
+import Views.Buyers.BuyerWishlist.BuyerWishlistPanel;
 import java.io.IOException;
+import java.nio.file.Path;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
@@ -21,7 +24,6 @@ public final class Main {
 
     // The data access object contacts eBay for a token, so create it before touching the UI.
     final APIDataAccessObject dataAccess;
-    ;
     try {
       dataAccess = new APIDataAccessObject(configPath);
     } catch (IOException e) {
@@ -39,12 +41,27 @@ public final class Main {
 
     SwingUtilities.invokeLater(
         () ->
-            new AppBuilder()
-                .addRoleSelectionView()
-                .addBuyerView(dataAccess)
-                .addSellerView(dataAccess, dataAccess)
-                .build()
-                .setVisible(true));
+            buildApp(dataAccess, Path.of("data", "buyer-wishlist.json")).build().setVisible(true));
+  }
+
+  // Used by the main application with the real API data access object.
+  static AppBuilder buildApp(APIDataAccessObject dataAccess, Path wishlistFile) {
+    final BuyerWishlistPanel wishlist = BuyerWishlistFactory.create(wishlistFile);
+
+    return new AppBuilder()
+        .addRoleSelectionView()
+        .addBuyerView(dataAccess, wishlist, wishlist::setSelectedItem)
+        .addSellerView(dataAccess, dataAccess);
+  }
+
+  // Used by tests that only provide buyer search functionality.
+  static AppBuilder buildApp(ItemPricingDataAccessInterface dataAccess, Path wishlistFile) {
+    final BuyerWishlistPanel wishlist = BuyerWishlistFactory.create(wishlistFile);
+
+    return new AppBuilder()
+        .addRoleSelectionView()
+        .addBuyerView(dataAccess, wishlist, wishlist::setSelectedItem)
+        .addSellerPlaceholder();
   }
 
   /** Picks the credentials file: argument first, then environment value, then the default. */
