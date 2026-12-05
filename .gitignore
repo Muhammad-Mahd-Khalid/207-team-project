@@ -37,4 +37,6 @@ build/
 ### Mac OS ###
 .DS_Store
 
+### Local Secrets ###
+src/main/resources/ebay-config-default.yaml
 src/main/resources/ebay-config.yaml
