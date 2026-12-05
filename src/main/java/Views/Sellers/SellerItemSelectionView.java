@@ -1,6 +1,5 @@
 package Views.Sellers;
 
-import InterfaceAdapters.Sellers.SellerItemSelectionController;
 import java.awt.GridLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -16,9 +15,11 @@ public class SellerItemSelectionView extends JFrame {
   /**
    * Creates the Seller Item Selection view.
    *
-   * @param controller controller responsible for handling the seller's selection
+   * @param onSingleItemSelected action when the seller chooses one item
+   * @param onMultipleItemsSelected action when the seller chooses multiple items
    */
-  public SellerItemSelectionView(SellerItemSelectionController controller) {
+  public SellerItemSelectionView(Runnable onSingleItemSelected, Runnable onMultipleItemsSelected) {
+
     setTitle("Seller Dashboard");
     setSize(500, 300);
     setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -35,9 +36,9 @@ public class SellerItemSelectionView extends JFrame {
     panel.add(singleItemButton);
     panel.add(multipleItemsButton);
 
-    singleItemButton.addActionListener(event -> controller.selectItemQuantity(false));
+    singleItemButton.addActionListener(event -> onSingleItemSelected.run());
 
-    multipleItemsButton.addActionListener(event -> controller.selectItemQuantity(true));
+    multipleItemsButton.addActionListener(event -> onMultipleItemsSelected.run());
 
     add(panel);
   }

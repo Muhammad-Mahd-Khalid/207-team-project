@@ -2,7 +2,6 @@ package Views.Sellers;
 
 import static org.junit.Assert.assertNotNull;
 
-import InterfaceAdapters.Sellers.SellerItemSelectionController;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
@@ -23,9 +22,7 @@ public class SellerItemSelectionViewTest {
     Assume.assumeFalse(
         "Cannot create JFrame in headless environment", GraphicsEnvironment.isHeadless());
 
-    SellerItemSelectionController controller = new SellerItemSelectionController();
-
-    view = new SellerItemSelectionView(controller);
+    view = new SellerItemSelectionView(() -> {}, () -> {});
   }
 
   /** Disposes of the view after each test. */
