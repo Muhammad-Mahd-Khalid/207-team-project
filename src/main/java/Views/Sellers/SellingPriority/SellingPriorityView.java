@@ -3,7 +3,6 @@ package Views.Sellers.SellingPriority;
 import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityController;
 import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityPresenter;
 import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityViewModel;
-import UseCases.Sellers.SellingPriority.SellingPriorityItemInputData;
 import Views.Sellers.EstimateNetProfit.EstimateNetProfitFactory;
 import Views.Sellers.EstimateNetProfit.EstimateNetProfitView;
 import java.awt.BorderLayout;
@@ -12,7 +11,6 @@ import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -50,8 +48,6 @@ public class SellingPriorityView extends JFrame {
   private final DefaultTableModel addedItemsTableModel;
   private final DefaultTableModel resultTableModel;
 
-  private final List<SellingPriorityItemInputData> pendingItems;
-
   private final CardLayout cardLayout;
   private final JPanel cardPanel;
 
@@ -73,7 +69,6 @@ public class SellingPriorityView extends JFrame {
 
     this.controller = controller;
     this.presenter = presenter;
-    this.pendingItems = new ArrayList<SellingPriorityItemInputData>();
 
     setTitle("Sell Multiple Items - Selling Priority");
     setSize(1000, 700);
@@ -519,11 +514,7 @@ public class SellingPriorityView extends JFrame {
     String condition = selectedItem[1];
     String category = selectedItem[2];
 
-    SellingPriorityItemInputData itemInputData =
-        new SellingPriorityItemInputData(
-            itemName, condition, category, idealPrice, preparationTime);
-
-    pendingItems.add(itemInputData);
+    controller.addItem(itemName, condition, category, idealPrice, preparationTime);
 
     addedItemsTableModel.addRow(
         new Object[] {itemName, condition, category, idealPrice.toPlainString(), preparationTime});
@@ -538,7 +529,7 @@ public class SellingPriorityView extends JFrame {
   /** Sends all added items to the Selling Priority controller. */
   private void confirmItems() {
 
-    if (pendingItems.isEmpty()) {
+    if (addedItemsTableModel.getRowCount() == 0) {
 
       JOptionPane.showMessageDialog(
           this,
@@ -551,7 +542,7 @@ public class SellingPriorityView extends JFrame {
 
     try {
 
-      controller.execute(pendingItems);
+      controller.execute();
 
       SellingPriorityViewModel viewModel = presenter.getViewModel();
 

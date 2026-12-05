@@ -14,16 +14,13 @@ public class EstimateNetProfitFactory {
    * @param dataAccess the data access interface shared by the application
    * @return the configured Estimate Net Profit view
    */
-  public static EstimateNetProfitView createView(
-          EstimateNetProfitDataAccessInterface dataAccess) {
+  public static EstimateNetProfitView createView(EstimateNetProfitDataAccessInterface dataAccess) {
 
     EstimateNetProfitPresenter presenter = new EstimateNetProfitPresenter();
 
-    EstimateNetProfitInteractor interactor =
-            new EstimateNetProfitInteractor(dataAccess, presenter);
+    EstimateNetProfitInteractor interactor = new EstimateNetProfitInteractor(dataAccess, presenter);
 
-    EstimateNetProfitController controller =
-            new EstimateNetProfitController(interactor);
+    EstimateNetProfitController controller = new EstimateNetProfitController(interactor);
 
     return new EstimateNetProfitView(controller, presenter);
   }
