@@ -1,6 +1,6 @@
 package Views.Sellers;
 
-import InterfaceAdapters.SellerItemSelectionController;
+import InterfaceAdapters.Sellers.SellerItemSelectionController;
 import java.awt.GridLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;

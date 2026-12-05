@@ -1,10 +1,11 @@
-package UseCases.Sellers.EstimateNetProfit;
+package UnitTests.Sellers.EstimateNetProfit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import InterfaceAdapters.Sellers.EstimateNetProfit.EstimateNetProfitPresenter;
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitOutputData;
 import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 

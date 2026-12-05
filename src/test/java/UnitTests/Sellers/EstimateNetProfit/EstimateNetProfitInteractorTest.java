@@ -1,9 +1,14 @@
-package UseCases.Sellers.EstimateNetProfit;
+package UnitTests.Sellers.EstimateNetProfit;
 
 import static org.junit.Assert.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import Entities.Item;
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitDataAccessInterface;
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitInputData;
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitInteractor;
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitOutputBoundary;
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitOutputData;
 import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 

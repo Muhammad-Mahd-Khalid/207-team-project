@@ -1,4 +1,4 @@
-package InterfaceAdapters;
+package InterfaceAdapters.Sellers;
 
 import DataAccess.APIDataAccessObject;
 import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityController;
