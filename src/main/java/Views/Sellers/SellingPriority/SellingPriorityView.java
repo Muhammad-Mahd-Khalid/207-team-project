@@ -3,13 +3,10 @@ package Views.Sellers.SellingPriority;
 import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityController;
 import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityPresenter;
 import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityViewModel;
-import Views.Sellers.EstimateNetProfit.EstimateNetProfitFactory;
-import Views.Sellers.EstimateNetProfit.EstimateNetProfitView;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GridLayout;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -35,6 +32,7 @@ public class SellingPriorityView extends JFrame {
 
   private final SellingPriorityController controller;
   private final SellingPriorityPresenter presenter;
+  private final Runnable onNetProfitSelected;
 
   private final JTextField searchField;
   private final JTextField idealPriceField;
@@ -65,10 +63,13 @@ public class SellingPriorityView extends JFrame {
    * @param presenter the presenter for the Selling Priority use case
    */
   public SellingPriorityView(
-      SellingPriorityController controller, SellingPriorityPresenter presenter) {
+      SellingPriorityController controller,
+      SellingPriorityPresenter presenter,
+      Runnable onNetProfitSelected) {
 
     this.controller = controller;
     this.presenter = presenter;
+    this.onNetProfitSelected = onNetProfitSelected;
 
     setTitle("Sell Multiple Items - Selling Priority");
     setSize(1000, 700);
@@ -330,18 +331,8 @@ public class SellingPriorityView extends JFrame {
 
     yesButton.addActionListener(
         event -> {
-          try {
-            EstimateNetProfitView netProfitView = EstimateNetProfitFactory.createView();
-
-            netProfitView.setVisible(true);
-
-          } catch (IOException exception) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Unable to open Estimate Net Profit: " + exception.getMessage(),
-                "Initialization Error",
-                JOptionPane.ERROR_MESSAGE);
-          }
+          dispose();
+          onNetProfitSelected.run();
         });
 
     noButton.addActionListener(event -> currentPageState.continueToNext());

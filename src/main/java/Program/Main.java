@@ -1,7 +1,6 @@
 package Program;
 
 import DataAccess.APIDataAccessObject;
-import UseCases.Buyers.ItemPricing.ItemPricingDataAccessInterface;
 import java.io.IOException;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -21,7 +20,8 @@ public final class Main {
     final String configPath = resolveConfigPath(args, System.getenv("EBAY_CONFIG"));
 
     // The data access object contacts eBay for a token, so create it before touching the UI.
-    final ItemPricingDataAccessInterface dataAccess;
+    final APIDataAccessObject dataAccess;
+    ;
     try {
       dataAccess = new APIDataAccessObject(configPath);
     } catch (IOException e) {
@@ -42,7 +42,7 @@ public final class Main {
             new AppBuilder()
                 .addRoleSelectionView()
                 .addBuyerView(dataAccess)
-                .addSellerPlaceholder()
+                .addSellerView(dataAccess, dataAccess)
                 .build()
                 .setVisible(true));
   }

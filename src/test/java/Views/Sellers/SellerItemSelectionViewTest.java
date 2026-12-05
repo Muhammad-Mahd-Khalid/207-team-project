@@ -4,10 +4,8 @@ import static org.junit.Assert.assertNotNull;
 
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.GraphicsEnvironment;
 import javax.swing.JButton;
 import org.junit.After;
-import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -19,18 +17,13 @@ public class SellerItemSelectionViewTest {
   /** Sets up the view before each test. */
   @Before
   public void setUp() {
-    Assume.assumeFalse(
-        "Cannot create JFrame in headless environment", GraphicsEnvironment.isHeadless());
-
     view = new SellerItemSelectionView(() -> {}, () -> {});
   }
 
-  /** Disposes of the view after each test. */
+  /** Cleans up the view after each test. */
   @After
   public void tearDown() {
-    if (view != null) {
-      view.dispose();
-    }
+    view = null;
   }
 
   /** Tests that the Sell One Item button exists. */

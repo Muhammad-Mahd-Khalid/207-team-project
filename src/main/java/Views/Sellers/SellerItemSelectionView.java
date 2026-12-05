@@ -1,13 +1,14 @@
 package Views.Sellers;
 
 import java.awt.GridLayout;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 
 /** View that allows a seller to choose between selling one item or multiple items. */
-public class SellerItemSelectionView extends JFrame {
+public class SellerItemSelectionView extends JPanel {
 
   private final JButton singleItemButton;
   private final JButton multipleItemsButton;
@@ -20,26 +21,21 @@ public class SellerItemSelectionView extends JFrame {
    */
   public SellerItemSelectionView(Runnable onSingleItemSelected, Runnable onMultipleItemsSelected) {
 
-    setTitle("Seller Dashboard");
-    setSize(500, 300);
-    setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-    setLocationRelativeTo(null);
+    super(new GridLayout(0, 1, 10, 10));
 
-    JPanel panel = new JPanel(new GridLayout(0, 1, 10, 10));
+    setBorder(BorderFactory.createEmptyBorder(40, 60, 40, 60));
 
-    JLabel titleLabel = new JLabel("What would you like to sell?");
-    panel.add(titleLabel);
+    JLabel titleLabel = new JLabel("What would you like to sell?", SwingConstants.CENTER);
 
     singleItemButton = new JButton("Sell One Item");
     multipleItemsButton = new JButton("Sell Multiple Items");
 
-    panel.add(singleItemButton);
-    panel.add(multipleItemsButton);
+    add(titleLabel);
+    add(singleItemButton);
+    add(multipleItemsButton);
 
     singleItemButton.addActionListener(event -> onSingleItemSelected.run());
 
     multipleItemsButton.addActionListener(event -> onMultipleItemsSelected.run());
-
-    add(panel);
   }
 }
