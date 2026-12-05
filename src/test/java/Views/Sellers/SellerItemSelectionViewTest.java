@@ -1,9 +1,11 @@
 package Views.Sellers;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.JButton;
 import org.junit.After;
 import org.junit.Before;
@@ -17,7 +19,7 @@ public class SellerItemSelectionViewTest {
   /** Sets up the view before each test. */
   @Before
   public void setUp() {
-    view = new SellerItemSelectionView(() -> {}, () -> {});
+    view = new SellerItemSelectionView(() -> {}, () -> {}, () -> {});
   }
 
   /** Cleans up the view after each test. */
@@ -38,6 +40,23 @@ public class SellerItemSelectionViewTest {
   public void testSellMultipleItemsButtonExists() {
     JButton button = findButton(view, "Sell Multiple Items");
     assertNotNull(button);
+  }
+
+  /** Tests that the Switch role button invokes its callback. */
+  @Test
+  public void testSwitchRoleButtonInvokesCallback() {
+    AtomicBoolean callbackInvoked = new AtomicBoolean(false);
+
+    SellerItemSelectionView switchView =
+        new SellerItemSelectionView(() -> {}, () -> {}, () -> callbackInvoked.set(true));
+
+    JButton button = findButton(switchView, "Switch role");
+
+    assertNotNull(button);
+
+    button.doClick();
+
+    assertTrue(callbackInvoked.get());
   }
 
   /**

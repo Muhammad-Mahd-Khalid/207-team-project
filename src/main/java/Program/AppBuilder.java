@@ -93,7 +93,8 @@ public class AppBuilder {
     this.sellingPriorityDataAccess = priorityDataAccess;
 
     SellerItemSelectionView sellerSelectionView =
-        new SellerItemSelectionView(this::openEstimateNetProfit, this::openSellingPriority);
+        new SellerItemSelectionView(
+            this::openEstimateNetProfit, this::openSellingPriority, () -> show(ROLE_VIEW));
 
     addScreen(SELLER_VIEW, sellerSelectionView);
 
