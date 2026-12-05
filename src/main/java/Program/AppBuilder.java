@@ -4,11 +4,20 @@ import Entities.Item;
 import InterfaceAdapters.Buyers.ItemPricing.ItemPricingController;
 import InterfaceAdapters.Buyers.ItemPricing.ItemPricingPresenter;
 import InterfaceAdapters.Buyers.ItemPricing.ItemPricingViewModel;
+import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityController;
+import InterfaceAdapters.Sellers.SellingPriority.SellingPriorityPresenter;
 import UseCases.Buyers.ItemPricing.ItemPricingDataAccessInterface;
 import UseCases.Buyers.ItemPricing.ItemPricingInteractor;
+import UseCases.Sellers.EstimateNetProfit.EstimateNetProfitDataAccessInterface;
+import UseCases.Sellers.SellingPriority.SellingPriorityDataAccessInterface;
+import UseCases.Sellers.SellingPriority.SellingPriorityInteractor;
 import Views.Buyers.BuyerView;
 import Views.Buyers.ItemPricing.ItemPricingPanel;
 import Views.RoleSelectionPanel;
+import Views.Sellers.EstimateNetProfit.EstimateNetProfitFactory;
+import Views.Sellers.EstimateNetProfit.EstimateNetProfitView;
+import Views.Sellers.SellerItemSelectionView;
+import Views.Sellers.SellingPriority.SellingPriorityView;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -32,6 +41,8 @@ public class AppBuilder {
 
   private final CardLayout cards = new CardLayout();
   private final JPanel screens = new JPanel(cards);
+  private EstimateNetProfitDataAccessInterface estimateNetProfitDataAccess;
+  private SellingPriorityDataAccessInterface sellingPriorityDataAccess;
 
   /** Adds the first screen, which asks whether the user is a buyer or a seller. */
   public AppBuilder addRoleSelectionView() {
@@ -65,6 +76,50 @@ public class AppBuilder {
     addScreen(
         BUYER_VIEW, new BuyerView(pricing, wishlistView, wishlistSelection, () -> show(ROLE_VIEW)));
     return this;
+  }
+
+  /**
+   * Adds the seller selection page and configures both seller use cases.
+   *
+   * @param netProfitDataAccess data access for Estimate Net Profit
+   * @param priorityDataAccess data access for Selling Priority
+   * @return this AppBuilder
+   */
+  public AppBuilder addSellerView(
+      EstimateNetProfitDataAccessInterface netProfitDataAccess,
+      SellingPriorityDataAccessInterface priorityDataAccess) {
+
+    this.estimateNetProfitDataAccess = netProfitDataAccess;
+    this.sellingPriorityDataAccess = priorityDataAccess;
+
+    SellerItemSelectionView sellerSelectionView =
+        new SellerItemSelectionView(
+            this::openEstimateNetProfit, this::openSellingPriority, () -> show(ROLE_VIEW));
+
+    addScreen(SELLER_VIEW, sellerSelectionView);
+
+    return this;
+  }
+
+  /** Opens the Estimate Net Profit use case. */
+  private void openEstimateNetProfit() {
+
+    EstimateNetProfitView view = EstimateNetProfitFactory.createView(estimateNetProfitDataAccess);
+
+    view.setVisible(true);
+  }
+
+  /** Opens the Selling Priority use case. */
+  private void openSellingPriority() {
+
+    SellingPriorityPresenter presenter = new SellingPriorityPresenter();
+
+    SellingPriorityInteractor interactor =
+        new SellingPriorityInteractor(sellingPriorityDataAccess, presenter);
+
+    SellingPriorityController controller = new SellingPriorityController(interactor);
+
+    new SellingPriorityView(controller, presenter, this::openEstimateNetProfit);
   }
 
   /** Adds a stand-in for the seller screen, which is not built yet. */
