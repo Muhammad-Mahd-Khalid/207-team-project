@@ -2,7 +2,9 @@ package Program;
 
 import DataAccess.APIDataAccessObject;
 import UseCases.Buyers.ItemPricing.ItemPricingDataAccessInterface;
+import Views.Buyers.BuyerWishlist.BuyerWishlistPanel;
 import java.io.IOException;
+import java.nio.file.Path;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
@@ -39,12 +41,15 @@ public final class Main {
 
     SwingUtilities.invokeLater(
         () ->
-            new AppBuilder()
-                .addRoleSelectionView()
-                .addBuyerView(dataAccess)
-                .addSellerPlaceholder()
-                .build()
-                .setVisible(true));
+            buildApp(dataAccess, Path.of("data", "buyer-wishlist.json")).build().setVisible(true));
+  }
+
+  static AppBuilder buildApp(ItemPricingDataAccessInterface dataAccess, Path wishlistFile) {
+    final BuyerWishlistPanel wishlist = BuyerWishlistFactory.create(wishlistFile);
+    return new AppBuilder()
+        .addRoleSelectionView()
+        .addBuyerView(dataAccess, wishlist, wishlist::setSelectedItem)
+        .addSellerPlaceholder();
   }
 
   /** Picks the credentials file: argument first, then environment value, then the default. */
