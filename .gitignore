@@ -39,3 +39,6 @@ build/
 
 ### Local Secrets ###
 src/main/resources/ebay-config-default.yaml
+
+# Local buyer wishlist data
+/data/
