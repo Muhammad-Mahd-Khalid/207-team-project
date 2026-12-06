@@ -58,6 +58,8 @@ Extensions:
 
 4b. The eBay API or data access operation fails.
 - i. The system displays an error message indicating that market data could not be retrieved.
+
+
 ### Use Case 2: Generate Selling Priority Recommendations
 Primary Actor: Seller who wants to sell multiple items.
 
@@ -67,36 +69,55 @@ Preconditions:
 
 - The seller has multiple items they are considering selling.
 
-Trigger: The seller chooses to analyze multiple items and generate a selling priority list.
+Trigger: The seller chooses the Selling Priority feature and searches for an item to add to their selling list.
 
-Success Outcome: The system analyzes the available market information and the estimated preparation effort for each item, then presents a ranked list to help the seller decide which items to consider selling first.
+Success Outcome: The system evaluates each selected item using comparable eBay listings, the seller's ideal selling price, and preparation time. It then displays a ranked list to help the seller decide which items to sell first.
 
 Main Success Scenario:
 
-1. The seller enters the names and relevant information of the items they want to sell.
-
-2. The system retrieves comparable active listings for each item using the eBay Browse API.
-
-3. The system analyzes available market indicators to estimate each item's market potential.
-
-4. The seller enters the estimated preparation time required for each item.
-
-5. The system combines the market potential and preparation efficiency scores to calculate an overall priority score for each item. The system ranks the items based on their priority scores.
-
-6. The system displays the ranked list, helping the seller decide which item to list first.
+1. The seller enters a product name or keyword and clicks "Search".
+2. The system retrieves matching active listings using the eBay Browse API. And it displays the search results, including item name, condition, and category.
+3. The seller selects an item and enters their ideal selling price and estimated preparation time, then clicks "Add Selected Item". The system adds the item to the selling list.
+4. The seller repeats steps 1–3 to add multiple items, then clicks "Confirm Items".
+5. The system validates the submitted information and retrieves comparable listings for each item based on its name, condition, and category.
+6. The system calculates each item's Market Score and Preparation Score, then combines them into a Total Score using a weighted formula (70% Market Score and 30% Preparation Score).
+7. The system ranks the items by Total Score in descending order and displays the results, including each item's Market Score, Preparation Score, and Total Score.
 
 Extensions:
 
-- 2a. No comparable listings are found for an item. 
-  - i. The system notifies the seller that sufficient market data is unavailable for that item.
+- 1a. The search term is empty.
 
-  - ii. The item is excluded from market-based scoring or marked as having insufficient data.
+  - i. The system asks the seller to enter a product name or keyword.
 
-- 5a. Insufficient market data is available for an item.
+  - ii. No search request is submitted.
 
-  - i. The system informs the seller that its market potential cannot be reliably evaluated.
+- 2a. The eBay API or data access operation fails.
 
-  - ii. The system avoids presenting an unsupported market score for that item.
+  - i. The system displays an error message indicating that the listings could not be retrieved.
+
+- 6a. No items have been added to the selling list.
+
+  - i. The system asks the seller to add at least one item before confirming.
+
+- 7a. The submitted item information is invalid.
+
+  - i. The system displays an error message asking the seller to check the item information.
+
+  - ii. The calculation is not performed.
+
+- 7b. No comparable listings are found for an item, or no valid USD listings are available.
+
+  - i. The system displays an error message explaining that sufficient comparable market data is unavailable.
+
+  - ii. The system does not generate the ranked results.
+
+- 12a. The seller wants to estimate the net profit of a specific item.
+
+  - i. The seller continues to the Net Profit option.
+
+  - ii. The application opens the Estimate Net Profit feature through the application-level callback.
+
+
 ### Use Case 3: Get item pricing data
 Primary Actor: Buyer performing an item search
 
@@ -1464,8 +1485,71 @@ sequenceDiagram
     View-->>Seller: Display profit analysis and market statistics
 ```
 #### Selling Priority Recommendations
+```mermaid
+sequenceDiagram
+actor Seller
+participant View as SellingPriorityView
+participant Controller as SellingPriorityController
+participant Interactor as SellingPriorityInteractor
+participant Gateway as SellingPriorityDataAccessInterface
+participant DAO as APIDataAccessObject
+participant API as eBay Browse API
+participant Presenter as SellingPriorityPresenter
+participant Model as SellingPriorityViewModel
 
-![Selling Priority Sequence Diagram](docs/diagrams/selling-priority-sequence.png)
+    Seller->>View: Enter product name and click Search
+    View->>Controller: searchItems(searchTerm)
+    Controller->>Interactor: searchItems(searchTerm)
+    Interactor->>Gateway: getItemsForSearchTerm(searchTerm)
+    Gateway->>DAO: Retrieve matching listings
+    DAO->>API: Search active listings
+    API-->>DAO: Return listing data
+    DAO-->>Gateway: Return List<Item>
+    Gateway-->>Interactor: Return List<Item>
+    Interactor->>Presenter: prepareSearchResultsView(items)
+    Presenter->>Model: Create search result rows
+    View->>Presenter: getViewModel()
+    Presenter-->>View: Return ViewModel
+    View-->>Seller: Display search results
+
+    loop For each selected item
+        Seller->>View: Select item and enter ideal price and preparation time
+        View->>Controller: addItem(name, condition, category, price, time)
+        Controller->>Controller: Store SellingPriorityItemInputData
+    end
+
+    Seller->>View: Click Confirm Items
+    View->>Controller: execute()
+    Controller->>Controller: Create SellingPriorityInputData
+    Controller->>Interactor: execute(inputData)
+
+    Interactor->>Interactor: Validate item information
+    Interactor->>Interactor: Find minimum positive preparation time
+
+    loop For each item
+        Interactor->>Gateway: getComparableItems(name, condition, category)
+        Gateway->>DAO: Retrieve comparable listings
+        DAO->>API: Search eBay listings
+        API-->>DAO: Return listing data
+        DAO-->>Gateway: Return comparable Items
+        Gateway-->>Interactor: Return comparable Items
+        Interactor->>Interactor: Calculate Market Score
+        Interactor->>Interactor: Calculate Preparation Score
+        Interactor->>Interactor: Calculate Total Score (70/30)
+    end
+
+    Interactor->>Interactor: Sort by Total Score descending
+    Interactor->>Presenter: prepareSuccessView(outputData)
+    Presenter->>Model: Create ranked result rows
+    View->>Presenter: getViewModel()
+    Presenter-->>View: Return ViewModel
+    View-->>Seller: Display ranked selling priority results
+
+    opt Seller chooses to estimate net profit
+        Seller->>View: Click Continue and select Yes
+        View->>View: Invoke onNetProfitSelected callback
+    end
+```
 #### Get Item Pricing Data
 ```mermaid
 sequenceDiagram
