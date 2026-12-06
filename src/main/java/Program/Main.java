@@ -1,10 +1,12 @@
 package Program;
 
 import DataAccess.APIDataAccessObject;
+import DataAccess.CachingItemPricingDataAccess;
 import UseCases.Buyers.ItemPricing.ItemPricingDataAccessInterface;
 import Views.Buyers.BuyerWishlist.BuyerWishlistPanel;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Duration;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
@@ -15,6 +17,7 @@ import javax.swing.SwingUtilities;
  */
 public final class Main {
   static final String DEFAULT_CONFIG_PATH = "src/main/resources/ebay-config-default.yaml";
+  static final Duration SEARCH_CACHE_TIME_TO_LIVE = Duration.ofMinutes(5);
 
   private Main() {}
 
@@ -46,12 +49,14 @@ public final class Main {
 
   // Used by the main application with the real API data access object.
   static AppBuilder buildApp(APIDataAccessObject dataAccess, Path wishlistFile) {
+    final CachingItemPricingDataAccess cached =
+            new CachingItemPricingDataAccess(dataAccess, SEARCH_CACHE_TIME_TO_LIVE);
     final BuyerWishlistPanel wishlist = BuyerWishlistFactory.create(wishlistFile);
 
     return new AppBuilder()
-        .addRoleSelectionView()
-        .addBuyerView(dataAccess, wishlist, wishlist::setSelectedItem)
-        .addSellerView(dataAccess, dataAccess);
+            .addRoleSelectionView()
+            .addBuyerView(cached, wishlist, wishlist::setSelectedItem)
+            .addSellerView(cached::getItemsForSearchTerm, dataAccess);
   }
 
   // Used by tests that only provide buyer search functionality.
