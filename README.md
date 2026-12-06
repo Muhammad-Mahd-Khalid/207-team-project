@@ -29,29 +29,35 @@ Trigger: The seller enters a product name and their desired selling price into t
 Success Outcome: The system retrieves relevant market data, calculates estimated selling costs and net profit, and presents pricing recommendations to the seller.
 
 Main Success Scenario:
-1. The seller enters a product name or keywords.
-2. The system retrieves relevant product and current market pricing data.
-3. The system displays available market information, including current listing prices and market pricing statistics.
-4. The seller enters their target selling price.
-5. The seller enters estimated shipping and packaging costs.
-6. The system calculates applicable eBay fees and total selling costs.
-7. The system calculates the estimated net profit and profit margin.
-8. The system compares potential profits at different selling prices.
-9. The system displays the final pricing analysis to the seller.
+1. The seller opens the Estimate Net Profit view.
+2. The seller enters a product search term, target selling price, buyer shipping charge, seller shipping cost, and packaging cost.
+3. The seller clicks "Calculate Net Profit".
+4. The system retrieves relevant eBay market listings.
+5. The system calculates the lowest, highest, and average market prices, as well as the number of listings.
+6. The system calculates the estimated eBay fee, total selling costs, net profit, and profit margin.
+7. The system automatically generates five selling price scenarios around the target price (80%, 90%, 100%, 110%, and 120%).
+8. The system presents the market statistics, profit analysis, and price scenario comparison to the seller.
 
 Extensions:
 
-2a. No valid market data is found.
- - i. The system notifies the seller that no relevant market data is available.
- - ii. The seller can manually enter product pricing information or try another search.
+2a. The search term is empty.
+- i. The system asks the seller to enter a product search term.
+- ii. No request is submitted.
 
-5a. Some cost information is missing.
- - i. The system asks the seller to provide the missing information.
- - ii. The seller can enter the missing costs before continuing.
+2b. A price or cost field contains invalid input.
+- i. The system displays an input validation error.
+- ii. The seller can correct the input and submit again.
 
-6a. The eBay API is unavailable.
- - i. The system displays an error message.
- - ii. The seller can retry the request or use available sample data.
+2c. A price or cost is negative or not a finite number.
+- i. The system displays an input validation error.
+- ii. The seller can enter a valid non-negative number.
+
+4a. No market listings are returned.
+- i. The system reports that no market listings were found.
+- ii. The system can still present the profit calculation using the seller's inputs.
+
+4b. The eBay API or data access operation fails.
+- i. The system displays an error message indicating that market data could not be retrieved.
 ### Use Case 2: Generate Selling Priority Recommendations
 Primary Actor: Seller who wants to sell multiple items.
 
@@ -1411,26 +1417,51 @@ classDiagram
 #### Analyze Estimate Net Profit
 ```mermaid
 sequenceDiagram
-actor Seller
-participant UI as Java Swing UI
-participant Controller
-participant API as eBay API
-participant Analysis as Profit Analysis
+    actor Seller
+    participant View as EstimateNetProfitView
+    participant Controller as EstimateNetProfitController
+    participant Interactor as EstimateNetProfitInteractor
+    participant DataAccess as EstimateNetProfitDataAccess
+    participant API as eBay Browse API
+    participant Strategy as EbayFeeStrategy
+    participant Presenter as EstimateNetProfitPresenter
 
-    Seller->>UI: Enter product information
-    Seller->>UI: Enter target selling price
-    UI->>Controller: Submit product details
+    Seller->>View: Enter product and pricing information
+    Seller->>View: Click Calculate Net Profit
 
-    Controller->>API: Search comparable products
-    API-->>Controller: Return market listing data
+    Note over View: Validate inputs and parse numeric values
 
-    Controller->>Analysis: Calculate estimated profit
-    Analysis->>Analysis: Calculate eBay fees
-    Analysis->>Analysis: Calculate net profit and margin
+    View->>Controller: execute(searchTerm, prices, costs)
+    Controller->>Controller: Create EstimateNetProfitInputData
+    Controller->>Interactor: execute(inputData)
 
-    Analysis-->>Controller: Return analysis results
-    Controller-->>UI: Display results
-    UI-->>Seller: Show profit and market comparison
+    Interactor->>DataAccess: getItemsForSearchTerm(searchTerm)
+    DataAccess->>API: Search eBay listings
+    API-->>DataAccess: Return listing data
+    DataAccess-->>Interactor: Return List<Item>
+
+    Interactor->>Strategy: calculateFee(saleAmount)
+    Strategy-->>Interactor: Return eBay fee
+
+    Interactor->>Interactor: Calculate total selling cost
+    Interactor->>Interactor: Calculate net profit and profit margin
+    Interactor->>Interactor: Calculate market price statistics
+
+    loop Five price scenarios (80%, 90%, 100%, 110%, 120%)
+        Interactor->>Strategy: calculateFee(scenario sale amount)
+        Strategy-->>Interactor: Return scenario fee
+        Interactor->>Interactor: Calculate scenario profit and margin
+    end
+
+    Interactor->>Interactor: Create EstimateNetProfitOutputData
+    Interactor->>Presenter: present(outputData)
+
+    Presenter->>Presenter: Format currency and percentages
+    View->>Presenter: Read formatted results
+    Presenter-->>View: Return formatted results
+
+    View->>View: Update result labels and scenario table
+    View-->>Seller: Display profit analysis and market statistics
 ```
 #### Selling Priority Recommendations
 
