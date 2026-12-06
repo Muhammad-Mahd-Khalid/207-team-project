@@ -50,13 +50,13 @@ public final class Main {
   // Used by the main application with the real API data access object.
   static AppBuilder buildApp(APIDataAccessObject dataAccess, Path wishlistFile) {
     final CachingItemPricingDataAccess cached =
-            new CachingItemPricingDataAccess(dataAccess, SEARCH_CACHE_TIME_TO_LIVE);
+        new CachingItemPricingDataAccess(dataAccess, SEARCH_CACHE_TIME_TO_LIVE);
     final BuyerWishlistPanel wishlist = BuyerWishlistFactory.create(wishlistFile);
 
     return new AppBuilder()
-            .addRoleSelectionView()
-            .addBuyerView(cached, wishlist, wishlist::setSelectedItem)
-            .addSellerView(cached::getItemsForSearchTerm, dataAccess);
+        .addRoleSelectionView()
+        .addBuyerView(cached, wishlist, wishlist::setSelectedItem)
+        .addSellerView(cached::getItemsForSearchTerm, dataAccess);
   }
 
   // Used by tests that only provide buyer search functionality.
