@@ -1,4 +1,4 @@
-# Project Name
+# eBay Analysis Tool
 ## Team Information
 ### Team Members
 - Boheng Jia
@@ -15,6 +15,7 @@ This project aims to provide a cohesive and centralized access to eBay Market Da
 ### User Story 2: As a seller who wants to sell multiple items, I want to receive a ranked list of selling priorities so that I can decide which items to sell first and use my time more efficiently.
 ### User Story 3: As a buyer, I'd like to view pricing and quality data for an item I'm considering purchasing so I can set realistic spending expectations.
 ### User Story 4: As a buyer, I want to save items to a wishlist and view them later so that I can keep track of items I am considering buying.
+
 ---
 ## Use Cases
 ### Use Case 1: Analyze Estimate Net Profit
@@ -41,16 +42,16 @@ Main Success Scenario:
 Extensions:
 
 2a. No valid market data is found.
- -i. The system notifies the seller that no relevant market data is available.
- -ii. The seller can manually enter product pricing information or try another search.
+ - i. The system notifies the seller that no relevant market data is available.
+ - ii. The seller can manually enter product pricing information or try another search.
 
 5a. Some cost information is missing.
- -i. The system asks the seller to provide the missing information.
- -ii. The seller can enter the missing costs before continuing.
+ - i. The system asks the seller to provide the missing information.
+ - ii. The seller can enter the missing costs before continuing.
 
 6a. The eBay API is unavailable.
- -i. The system displays an error message.
- -ii. The seller can retry the request or use available sample data.
+ - i. The system displays an error message.
+ - ii. The seller can retry the request or use available sample data.
 ### Use Case 2: Generate Selling Priority Recommendations
 Primary Actor: Seller who wants to sell multiple items.
 
@@ -98,19 +99,48 @@ Preconditions:
 
 Trigger: The buyer enters the name of the item they'd like pricing data on into the system.
 
-Success Outcome: The appropriate data is recieved, processed, analyzed and presented to the buyer succintly.
+Success Outcome: Current market prices for the item are retrieved, cleaned of misleading listings, analyzed, and 
+presented to the buyer so they can set a realistic budget and judge how dependable the sellers are.
 
 Main Success Scenario:
-1. The user enters a product name.
-2. The system checks whether data exists for that item.
-3. The system retrieves this data and processes the information to generate analytics.
-4. The system displays the final pricing data for the user.
+1. The user enters a product name and clicks "Search".
+2. The system retrieves the current eBay listings for that item.
+3. The system leaves out listings with outlier data: items sold for parts or not working, items priced in a 
+currency other than the most common one, and prices that are unusually high or low for their condition.
+4. The system works out price statistics for the item overall and for each condition (New, Open box, Refurbished, Used, 
+Not specified): number of listings, lowest, median, average and highest price, and the typical price range.
+5. The system rates how reliable the sellers are, based on the sellers' feedback ratings.
+6. The system displays the statistics, the reliability rating, a short note on anything that was left out, and the
+listings themselves (title, price, condition, and seller rating).
+7. The buyer can select a listing to save it in their wishlist (Use Case 4).
 
 Extensions:
 
-- 2a. There is no valid data for this item.
-  - i. The system displays an error to notify the user that no data was found for this item.
-  - ii. No data processing occurs and the Use Case exits early.
+- 1a. The search box is empty.
+    - i. The system asks the buyer to enter an item to search for.
+    - ii. No search is made.
+
+- 2a. The listings cannot be retrieved (for example, eBay is unreachable).
+    - i. The system displays an error asking the buyer to try again.
+    - ii. No analysis is shown.
+
+- 2b. There are no listings for this item.
+    - i. The system tells the buyer that no data was found for the search.
+    - ii. No analysis is shown and the use case ends.
+
+- 3a. Every listing found is for parts or not working.
+    - i. The system tells the buyer that only for-parts or not-working listings were found.
+    - ii. No analysis is shown and the use case ends.
+
+- 4a. A condition has too few listings to give a meaningful price range.
+    - i. The system shows the lowest, median, average and highest price for that condition, but not the price range.
+
+- 5a. Too few listings have a seller rating.
+    - i. The system shows "Not enough seller data" instead of a reliability level and explains how many listings had seller information.
+
+- 6a. The buyer searches for the same item again within a few minutes.
+    - i. The system shows the earlier results immediately instead of asking eBay again.
+
 
 ### Use Case 4: Manage Buyer Wishlist
 Primary Actor: Buyer keeping track of items they may want to purchase.
@@ -155,7 +185,6 @@ Extensions:
   - i. The system displays an error without overwriting the saved data.
   - ii. The buyer can retry loading the wishlist.
 
-Scope: This use case uses item information already retrieved by the item-search feature. It stores the price shown when the item was saved; it does not refresh prices, analyze market data, or make purchases.
 ---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case |
@@ -166,17 +195,1218 @@ Scope: This use case uses item information already retrieved by the item-search 
 | Jiayou Zhu | Manage Buyer Wishlist |
 ---
 ## Entities
-### Entity 1
-### Entity 2
-(Add additional entities as needed.)
+### Item
+Represents a singular item listing as returned from the eBay Browse API.
+### ItemFactory
+Builds an instance of an Item entity, using reasonable defaults for non-existent terms returned by the API.
+### UserProfile
+Used to track the User's Role and current Wishlist for data persistence.
+### WishlistEntry
+Represents a (data-truncated) Item selected for the user's wishlist in the buyer perspective. 
+
 ---
 ## API Usage
-**API Name:**
-**Documentation:** [Link]
+**API Name: eBay Browse API**
+
+**Documentation:** [Link](https://developer.ebay.com/develop/api/buy/browse_api)
+
 **How it is used in the program:**
+The eBay Browse API forms the core of the program's DataAccess regime, providing the ability to access live listings
+from the platform, which are used to perform the various market analyses for the dual-perspective targeted by the 
+usecases. 
+
+Once the program successfully liases with OAuth to mint an API token, the respective DataAccessObject is delegated to 
+build Item entities based on the search results returned from a user search term, which are utilized by use cases 1-3.
+
 ---
 ## Design Diagrams
 ### UML Class Diagram
+```mermaid
+classDiagram
+  direction BT
+  class APIDataAccesInterface {
+    <<Interface>>
+
+  }
+  class APIDataAccessObject {
+    + APIDataAccessObject(String)
+    + getItemsForSearchTerm(String) List~Item~
+    + getComparableItems(String, String, String) List~Item~
+    - firstCategoryName(JSONArray) String
+    - feedback(JSONObject) Double
+    ~ parseItems(JSONObject) List~Item~
+    ~ filterComparableItems(List~Item~, String, String) List~Item~
+    - search(String, boolean) String
+  }
+  class APIDataAccessObjectComparableItemsTest {
+    + APIDataAccessObjectComparableItemsTest()
+    ~ returnsItemsWithMatchingConditionAndCategory() void
+    - createItem(String, String, String) Item
+    ~ matchingIsCaseInsensitive() void
+    ~ returnsEmptyListWhenSearchResultsAreEmpty() void
+    ~ returnsEmptyListWhenNothingMatches() void
+    ~ skipsNullItemsAndItemsWithNullConditionOrCategory() void
+    ~ returnsEmptyListWhenSearchResultsAreNull() void
+  }
+  class APIDataAccessObjectLiveTest {
+    + APIDataAccessObjectLiveTest()
+    ~ searchReturnsRealItemsAndBuildsEntities() void
+  }
+  class APIDataAccessObjectParseTest {
+    + APIDataAccessObjectParseTest()
+    ~ responseWithoutItemSummariesGivesEmptyList() void
+    ~ searchResponseIsMappedToItems() void
+  }
+  class AppBuilder {
+    + AppBuilder()
+    + addRoleSelectionView() AppBuilder
+    + buildContent() JComponent
+    - openSellingPriority() void
+    + build() JFrame
+    + addBuyerView(ItemPricingDataAccessInterface, JComponent, BiConsumer~Item, String~) AppBuilder
+    + addSellerView(EstimateNetProfitDataAccessInterface, SellingPriorityDataAccessInterface) AppBuilder
+    - show(String) void
+    - openEstimateNetProfit() void
+    - addScreen(String, JComponent) void
+    + addBuyerView(ItemPricingDataAccessInterface) AppBuilder
+    + addSellerPlaceholder() AppBuilder
+  }
+  class AppBuilderTest {
+    + AppBuilderTest()
+    - button(Container, String) JButton
+    ~ sellerButtonOpensSellerView() void
+    ~ configPathPrefersArgumentThenEnvironmentThenDefault() void
+    - visibleScreen(JComponent) String?
+    ~ buyerCanSaveASearchResultFromTheMainApp(Path) void
+    - newApp() JComponent
+    - find(Container, String, Class~T~) T?
+    ~ opensOnRoleQuestion() void
+    - whenEnabled(JButton, CountDownLatch) void
+    ~ buyerButtonOpensBuyerViewAndSwitchRoleReturns() void
+  }
+  class BuyerView {
+    + BuyerView(ItemPricingPanel, JComponent, BiConsumer~Item, String~, Runnable)
+  }
+  class BuyerViewTest {
+    + BuyerViewTest()
+    ~ selectedListingReachesWishlistAndClearsOnNewSearch() void
+    - search(BuyerView, String) void
+    - find(Container, String, Class~T~) T?
+  }
+  class BuyerWishlistController {
+    + BuyerWishlistController(BuyerWishlistInputBoundary)
+    + addItem(WishlistEntry) void
+    + removeItem(String) void
+    + viewWishlist() void
+  }
+  class BuyerWishlistDataAccessInterface {
+    <<Interface>>
+    + loadItems() List~WishlistEntry~
+    + saveItems(List~WishlistEntry~) void
+  }
+  class BuyerWishlistDemo {
+    - BuyerWishlistDemo()
+    + main(String[]) void
+  }
+  class BuyerWishlistFactory {
+    - BuyerWishlistFactory()
+    + create(Path) BuyerWishlistPanel
+  }
+  class BuyerWishlistInputBoundary {
+    <<Interface>>
+    + removeItem(String) void
+    + addItem(WishlistEntry) void
+    + viewWishlist() void
+  }
+  class BuyerWishlistInteractor {
+    + BuyerWishlistInteractor(BuyerWishlistDataAccessInterface, BuyerWishlistOutputBoundary)
+    - save(List~WishlistEntry~, String) void
+    - present(String, boolean) void
+    + viewWishlist() void
+    - load() boolean
+    + addItem(WishlistEntry) void
+    + removeItem(String) void
+  }
+  class BuyerWishlistInteractorTest {
+    + BuyerWishlistInteractorTest()
+    ~ setUp() void
+    ~ rejectsMissingAndInvalidInformationWithoutWriting() void
+    ~ savesSelectedListingSnapshot() void
+    ~ removesOnlySelectedListing() void
+    ~ missingRemovalDoesNotWrite() void
+    ~ readsLatestStoredWishlistBeforeChangingIt() void
+    ~ emptyWishlistHasExpectedMessage() void
+    ~ failedRemovalKeepsPreviousState() void
+    ~ zeroPriceIsAllowed() void
+    - item(String, String, String) WishlistEntry
+    ~ differentIdsWithSameNameAreSeparateListings() void
+    ~ loadFailureBlocksBothMutationsAndRetainsLastDisplay() void
+    ~ outputCannotBeModifiedByView() void
+    ~ duplicateIdDoesNotReplaceOriginalPriceOrSaveAgain() void
+    ~ failedAddKeepsPreviousStateAndCanRetry() void
+  }
+  class BuyerWishlistOutputBoundary {
+    <<Interface>>
+    + present(BuyerWishlistOutputData) void
+  }
+  class BuyerWishlistOutputData {
+    + BuyerWishlistOutputData(List~WishlistEntry~, String, boolean)
+    - List~WishlistEntry~ items
+    - boolean success
+    - String message
+    boolean success
+    String message
+    List~WishlistEntry~ items
+  }
+  class BuyerWishlistPanel {
+    + BuyerWishlistPanel(BuyerWishlistController, BuyerWishlistViewModel)
+    + setSelectedItem(Item, String) void
+    - runAction(Runnable) void
+    - render(BuyerWishlistState) void
+    - updateButtons() void
+    + refreshWishlist() void
+  }
+  class BuyerWishlistPanelTest {
+    + BuyerWishlistPanelTest()
+    - findTable(Container) JTable?
+    ~ refreshDisplaysPreviouslySavedItems() void
+    ~ buttonsAddDisplayAndRemoveThroughRealStorage() void
+    - awaitAction(BuyerWishlistViewModel, Runnable) void
+    - awaitEnabled(JButton) void
+    - findButton(Container, String) JButton?
+  }
+  class BuyerWishlistPresenter {
+    + BuyerWishlistPresenter(BuyerWishlistViewModel)
+    + present(BuyerWishlistOutputData) void
+  }
+  class BuyerWishlistState {
+    ~ BuyerWishlistState(List~WishlistEntry~, String, boolean)
+    - boolean success
+    - String message
+    - List~WishlistEntry~ items
+    boolean success
+    String message
+    List~WishlistEntry~ items
+  }
+  class BuyerWishlistViewModel {
+    + BuyerWishlistViewModel()
+    - BuyerWishlistState state
+    + addPropertyChangeListener(PropertyChangeListener) void
+    BuyerWishlistState state
+  }
+  class CachingItemPricingDataAccess {
+    + CachingItemPricingDataAccess(ItemPricingDataAccessInterface, Duration)
+    + CachingItemPricingDataAccess(ItemPricingDataAccessInterface, Duration, Clock, int)
+    + clear() void
+    - evictOne(Instant) void
+    - store(String, List~Item~, Instant) void
+    - keyFor(String) String
+    + getItemsForSearchTerm(String) List~Item~
+  }
+  class CachingItemPricingDataAccessTest {
+    + CachingItemPricingDataAccessTest()
+    ~ concurrentSearchesAllSucceed() void
+    ~ clearForgetsEverything() void
+    - cacheOver(CountingDataAccess, MutableClock, int) CachingItemPricingDataAccess
+    ~ fullCacheDropsTheEntryClosestToExpiry() void
+    ~ spellingVariantsShareOneEntry() void
+    ~ differentTermsAreCachedSeparately() void
+    - items(int) List~Item~
+    ~ emptyAndNullResultsAreNotCached() void
+    ~ failuresAreNotCachedAndErrorsPropagate() void
+    ~ interactorWorksUnchangedOverTheDecorator() void
+    ~ expiredEntryIsFetchedAgain() void
+    ~ blankTermIsPassedThroughUntouched() void
+    ~ repeatSearchWithinTimeToLiveHitsDelegateOnce() void
+    ~ invalidConstructionIsRejected() void
+    ~ cachedListCannotBeModifiedByCallers() void
+  }
+  class CountingDataAccess {
+    + CountingDataAccess()
+    + getItemsForSearchTerm(String) List~Item~
+  }
+  class EbayFeeStrategy {
+    + EbayFeeStrategy()
+    + calculateFee(double) double
+  }
+  class Entry {
+    - Entry(List~Item~, Instant)
+  }
+  class EstimateNetProfitController {
+    + EstimateNetProfitController(EstimateNetProfitInputBoundary)
+    + execute(String, double, double, double, double) void
+  }
+  class EstimateNetProfitDataAccessInterface {
+    <<Interface>>
+    + getItemsForSearchTerm(String) List~Item~
+  }
+  class EstimateNetProfitFactory {
+    - EstimateNetProfitFactory()
+    + createView(EstimateNetProfitDataAccessInterface) EstimateNetProfitView
+  }
+  class EstimateNetProfitInputBoundary {
+    <<Interface>>
+    + execute(EstimateNetProfitInputData) void
+  }
+  class EstimateNetProfitInputData {
+    + EstimateNetProfitInputData(String, double, double, double, double)
+    - double buyerShippingCharge
+    - String searchTerm
+    - double sellerShippingCost
+    - double targetSellingPrice
+    - double packagingCost
+    double sellerShippingCost
+    String searchTerm
+    double targetSellingPrice
+    double packagingCost
+    double buyerShippingCharge
+  }
+  class EstimateNetProfitInteractor {
+    + EstimateNetProfitInteractor(EstimateNetProfitDataAccessInterface, EstimateNetProfitOutputBoundary, SellingFeeStrategy)
+    + execute(EstimateNetProfitInputData) void
+    - calculatePriceScenario(double, double, double, double) PriceScenario
+  }
+  class EstimateNetProfitInteractorTest {
+    + EstimateNetProfitInteractorTest()
+    ~ testNetProfitCalculation() void
+    ~ testMarketPriceStatistics() void
+    ~ testRejectsNonFiniteInput() void
+    ~ testRejectsInfiniteInput() void
+  }
+  class EstimateNetProfitOutputBoundary {
+    <<Interface>>
+    + present(EstimateNetProfitOutputData) void
+  }
+  class EstimateNetProfitOutputData {
+    + EstimateNetProfitOutputData(double, double, double, double, double, double, double, int, List~PriceScenario~)
+    - double totalSellingCost
+    - double netProfit
+    - double averageMarketPrice
+    - double ebayFee
+    - double lowestMarketPrice
+    - double profitMargin
+    - double highestMarketPrice
+    - int numberOfListings
+    - List~PriceScenario~ priceScenarios
+    double netProfit
+    double totalSellingCost
+    double ebayFee
+    double highestMarketPrice
+    double lowestMarketPrice
+    double profitMargin
+    int numberOfListings
+    double averageMarketPrice
+    List~PriceScenario~ priceScenarios
+  }
+  class EstimateNetProfitPresenter {
+    + EstimateNetProfitPresenter()
+    - String numberOfListings
+    - List~String[]~ priceScenarios
+    - String netProfit
+    - String highestMarketPrice
+    - String averageMarketPrice
+    - String totalSellingCost
+    - String profitMargin
+    - String lowestMarketPrice
+    - String ebayFee
+    - clear() void
+    + present(EstimateNetProfitOutputData) void
+    - formatCurrency(double) String
+    + hasMarketData() boolean
+    String lowestMarketPrice
+    String profitMargin
+    String totalSellingCost
+    String ebayFee
+    String highestMarketPrice
+    String netProfit
+    String averageMarketPrice
+    String numberOfListings
+    List~String[]~ priceScenarios
+  }
+  class EstimateNetProfitPresenterTest {
+    + EstimateNetProfitPresenterTest()
+    ~ testNoMarketData() void
+    ~ testNullOutputData() void
+    ~ testFinancialValueFormatting() void
+    ~ testMarketDataFormatting() void
+  }
+  class EstimateNetProfitView {
+    + EstimateNetProfitView(EstimateNetProfitController, EstimateNetProfitPresenter)
+    - initializeUI() void
+    - updateResults() void
+    - calculateNetProfit() void
+  }
+  class EstimateNetProfitViewTest {
+    + EstimateNetProfitViewTest()
+    ~ testValidInputIsPassedToController() void
+    ~ testCalculateButtonExists() void
+    - createView(EstimateNetProfitInputBoundary) EstimateNetProfitView
+    ~ testNegativePriceIsRejected() void
+    - findButton(EstimateNetProfitView, String) JButton
+    - setField(EstimateNetProfitView, String, String) void
+    - findButtonInContainer(Container, String) JButton?
+    ~ testViewInitializes() void
+    ~ testInitialResultValues() void
+    ~ testEmptySearchTermIsRejected() void
+  }
+  class InputPageState {
+    + InputPageState()
+    + continueToNext() void
+    + showPage() void
+  }
+  class Item {
+    + Item(String, String, double, String, String, String, Double)
+    - String title
+    - String currency
+    - String category
+    - String itemId
+    - double price
+    - String condition
+    - Double sellerFeedbackPercent
+    double price
+    String title
+    String condition
+    String currency
+    String category
+    Double sellerFeedbackPercent
+    String itemId
+  }
+  class ItemFactory {
+    + ItemFactory()
+    + create(String, String, String, String, String, String, Double) Item
+    - isBlank(String) boolean
+  }
+  class ItemPricingAdapterTest {
+    + ItemPricingAdapterTest()
+    ~ presenterFormatsListings() void
+    ~ presenterExplainsMissingReliability() void
+    - sampleData(int, int, boolean) ItemPricingOutputData
+    ~ presenterFormatsSuccessState() void
+    - item(String, double, String, Double) Item
+    ~ controllerBuildsInputDataAndCallsInteractor() void
+    ~ presenterFailViewSetsErrorOnly() void
+    ~ viewModelStartsEmpty() void
+    ~ viewModelNotifiesListenersOnSetState() void
+    ~ controllerPassesSearchTermThroughRealInteractor() void
+    ~ presenterNotesReflectExclusions() void
+  }
+  class ItemPricingController {
+    + ItemPricingController(ItemPricingInputBoundary)
+    + execute(String) void
+  }
+  class ItemPricingDataAccessInterface {
+    <<Interface>>
+    + getItemsForSearchTerm(String) List~Item~
+  }
+  class ItemPricingInputBoundary {
+    <<Interface>>
+    + execute(ItemPricingInputData) void
+  }
+  class ItemPricingInputData {
+    + ItemPricingInputData(String)
+    - String searchTerm
+    String searchTerm
+  }
+  class ItemPricingInteractor {
+    + ItemPricingInteractor(ItemPricingDataAccessInterface, ItemPricingOutputBoundary)
+    - reliabilityOf(List~Item~) ReliabilityStatistics
+    - conditionGroup(String) String
+    - dominantCurrency(List~Item~) String
+    - removePriceOutliers(List~Item~) List~Item~
+    - percentile(List~Double~, double) double
+    - prices(List~Item~) List~Double~
+    - statisticsOf(List~Double~) PriceStatistics
+    - groupByCondition(List~Item~, String) Map~String, List~Item~~
+    - round(double) double
+    + execute(ItemPricingInputData) void
+    - levelOf(double) String
+  }
+  class ItemPricingInteractorTest {
+    + ItemPricingInteractorTest()
+    ~ tooFewKnownSellersGivesNoOverallLevel() void
+    ~ outliersAreJudgedWithinEachCondition() void
+    ~ spreadIsHiddenForTinyGroups() void
+    ~ apiFailureFailsWithMessage() void
+    ~ smallSamplesAreNotFiltered() void
+    - item(String, String, String, String) Item
+    ~ forPartsListingsAreExcludedFromEveryStatisticAndCounted() void
+    - reliabilityForFiveSellers(double) ReliabilityStatistics
+    ~ highAndLowOutliersAreRemovedAndCounted() void
+    ~ onlyForPartsListingsFailsWithMessage() void
+    - run(ItemPricingDataAccessInterface, String) RecordingPresenter
+    ~ headlineCountEqualsSumOfConditionCounts() void
+    ~ successComputesStatisticsOnDominantCurrency() void
+    ~ reliabilityBandsFollowMedianFeedback() void
+    - usd(String, String, String) Item
+    ~ identicalPricesAreNotCollapsed() void
+    ~ reliabilityUsesMedianAndCountsEveryLevel() void
+    - pricedItems(String[]) List~Item~
+    - withSeller(String, Double) Item
+    ~ blankSearchFailsWithoutCallingTheApi() void
+    ~ statisticsAreGroupedByConditionInDisplayOrder() void
+    ~ noDataFailsWithMessage() void
+    - runWith(List~Item~) RecordingPresenter
+    ~ conditionLabelsAreGroupedForDisplay() void
+    ~ reliabilityIsIndependentOfCondition() void
+  }
+  class ItemPricingOutputBoundary {
+    <<Interface>>
+    + prepareSuccessView(ItemPricingOutputData) void
+    + prepareFailView(String) void
+  }
+  class ItemPricingOutputData {
+    + ItemPricingOutputData(String, String, PriceStatistics, Map~String, PriceStatistics~, ReliabilityStatistics, List~Item~, int, int)
+    - int forPartsExcludedCount
+    - List~Item~ items
+    - String currency
+    - PriceStatistics priceStatistics
+    - int outliersExcludedCount
+    - Map~String, PriceStatistics~ statisticsByCondition
+    - String searchTerm
+    - ReliabilityStatistics reliabilityStatistics
+    PriceStatistics priceStatistics
+    ReliabilityStatistics reliabilityStatistics
+    int forPartsExcludedCount
+    String searchTerm
+    Map~String, PriceStatistics~ statisticsByCondition
+    String currency
+    List~Item~ items
+    int outliersExcludedCount
+  }
+  class ItemPricingPanel {
+    + ItemPricingPanel(ItemPricingController, ItemPricingViewModel)
+    - boolean busy
+    - readOnlyModel(String[]) DefaultTableModel
+    - buildResults() JPanel
+    - wrappedText() JTextArea
+    - buildSearchBar() JPanel
+    - setColumnWidths(JTable, int[]) void
+    - selectedListing() ListingRow?
+    - nameComponents() void
+    - search() void
+    - render(ItemPricingState) void
+    - notifySelection() void
+    + addListingSelectionListener(BiConsumer~Item, String~) void
+    - showStatus(String, boolean) void
+    - openSelectedListing() void
+    boolean busy
+  }
+  class ItemPricingPanelTest {
+    + ItemPricingPanelTest()
+    - panelWith(ItemPricingDataAccessInterface) ItemPricingPanel
+    - search(ItemPricingPanel, String) void
+    ~ unexpectedExceptionDoesNotLeaveSearchDisabled() void
+    ~ blankSearchShowsErrorAndClearsTables() void
+    ~ dataSourceFailureIsShownAndSearchReenabled() void
+    - sampleItems() List~Item~
+    ~ startsWithHintAndNoRows() void
+    ~ searchShowsStatisticsAndListings() void
+    - flushEventQueue() void
+    - find(Container, String, Class~T~) T?
+    ~ selectionListenerReceivesChosenListing() void
+  }
+  class ItemPricingPresenter {
+    + ItemPricingPresenter(ItemPricingViewModel)
+    + prepareFailView(String) void
+    - priceRow(String, PriceStatistics, String) PriceRow
+    + prepareSuccessView(ItemPricingOutputData) void
+    - money(double, String) String
+    - reliabilityDetail(ReliabilityStatistics) String
+    ~ listingUrl(String) String
+    - notes(ItemPricingOutputData) List~String~
+    - listingRow(Item, String) ListingRow
+    - percent(double) String
+  }
+  class ItemPricingState {
+    + ItemPricingState(String, String, List~PriceRow~, String, String, List~ListingRow~, List~String~)
+    - String errorMessage
+    - String reliabilityDetail
+    - String searchTerm
+    - String reliabilityLevel
+    - List~PriceRow~ priceRows
+    - List~ListingRow~ listings
+    - List~String~ notes
+    + empty() ItemPricingState
+    - immutableCopy(List~T~) List~T~
+    + hasError() boolean
+    + error(String) ItemPricingState
+    String reliabilityLevel
+    List~String~ notes
+    List~ListingRow~ listings
+    List~PriceRow~ priceRows
+    String searchTerm
+    String errorMessage
+    String reliabilityDetail
+  }
+  class ItemPricingViewModel {
+    + ItemPricingViewModel()
+    - ItemPricingState state
+    + addPropertyChangeListener(PropertyChangeListener) void
+    ItemPricingState state
+  }
+  class JsonBuyerWishlistDataAccessObject {
+    + JsonBuyerWishlistDataAccessObject(Path)
+    + loadItems() List~WishlistEntry~
+    - text(JsonNode, String) String
+    + saveItems(List~WishlistEntry~) void
+  }
+  class JsonBuyerWishlistDataAccessObjectTest {
+    + JsonBuyerWishlistDataAccessObjectTest()
+    ~ persistsAnEmptyWishlistAfterRemovingLastItem() void
+    ~ missingFileMeansEmptyWishlist() void
+    ~ invalidSaveLeavesPreviousBytesIntact() void
+    ~ readsExistingFilesWithoutConditionOrCategory() void
+    ~ controllerPresenterAndDiskWorkAcrossRestart() void
+    - item() WishlistEntry
+    ~ savesAndReopensEveryField() void
+    ~ rejectsMalformedOrIncompleteSavedDataWithoutChangingIt() void
+    ~ failedReplacementPreservesTargetAndCleansTemporaryFile() void
+    - controller(BuyerWishlistViewModel) BuyerWishlistController
+    - file() Path
+    ~ corruptFileBlocksInteractorSave() void
+  }
+  class ListingRow {
+    + ListingRow(Item, String, String, String, String, String, String)
+    - String condition
+    - String url
+    - String itemId
+    - String title
+    - String price
+    - String seller
+    - Item item
+    Item item
+    String title
+    String url
+    String seller
+    String condition
+    String price
+    String itemId
+  }
+  class Main {
+    - Main()
+    + main(String[]) void
+    ~ resolveConfigPath(String[], String) String
+    ~ buildApp(APIDataAccessObject, Path) AppBuilder
+    ~ buildApp(ItemPricingDataAccessInterface, Path) AppBuilder
+  }
+  class MutableClock {
+    + MutableClock()
+    ~ advance(Duration) void
+    + withZone(ZoneId) Clock
+    + instant() Instant
+    ZoneId zone
+  }
+  class NetProfitPageState {
+    + NetProfitPageState()
+    + showPage() void
+    + continueToNext() void
+  }
+  class PageState {
+    <<Interface>>
+    + continueToNext() void
+    + showPage() void
+  }
+  class PriceRow {
+    + PriceRow(String, int, String, String, String, String, String)
+    - int count
+    - String label
+    - String min
+    - String mean
+    - String typicalRange
+    - String median
+    - String max
+    String max
+    int count
+    String min
+    String mean
+    String label
+    String median
+    String typicalRange
+  }
+  class PriceScenario {
+    + PriceScenario(double, double, double, double, double)
+    - double totalSellingCost
+    - double sellingPrice
+    - double ebayFee
+    - double profitMargin
+    - double netProfit
+    double netProfit
+    double profitMargin
+    double sellingPrice
+    double totalSellingCost
+    double ebayFee
+  }
+  class PriceStatistics {
+    + PriceStatistics(int, double, double, double, double, double, double, boolean)
+    - double median
+    - double lowerQuartile
+    - double upperQuartile
+    - int count
+    - double mean
+    - double max
+    - double min
+    - boolean spreadAvailable
+    int count
+    double lowerQuartile
+    double median
+    boolean spreadAvailable
+    double upperQuartile
+    double mean
+    double max
+    double min
+  }
+  class RecordingPresenter {
+    + RecordingPresenter()
+    + prepareFailView(String) void
+    + prepareSuccessView(ItemPricingOutputData) void
+  }
+  class RecordingPresenter {
+    + RecordingPresenter()
+    + prepareSuccessView(SellingPriorityOutputData) void
+    + prepareFailView(String) void
+  }
+  class ReliabilityStatistics {
+    + ReliabilityStatistics(String, Double, Double, int, int, Map~String, Integer~)
+    - int unknownCount
+    - Double medianFeedbackPercent
+    - Double shareHighPercent
+    - int knownCount
+    - Map~String, Integer~ levelCounts
+    - String overallLevel
+    int unknownCount
+    int knownCount
+    Map~String, Integer~ levelCounts
+    Double medianFeedbackPercent
+    Double shareHighPercent
+    String overallLevel
+  }
+  class ResultsPageState {
+    + ResultsPageState()
+    + continueToNext() void
+    + showPage() void
+  }
+  class RoleSelectionPanel {
+    + RoleSelectionPanel(Runnable, Runnable)
+  }
+  class SellerItemSelectionView {
+    + SellerItemSelectionView(Runnable, Runnable, Runnable)
+  }
+  class SellerItemSelectionViewTest {
+    + SellerItemSelectionViewTest()
+    + testSellMultipleItemsButtonExists() void
+    + tearDown() void
+    + testSwitchRoleButtonInvokesCallback() void
+    - findButton(Container, String) JButton?
+    + testSellOneItemButtonExists() void
+    + setUp() void
+  }
+  class SellingFeeStrategy {
+    <<Interface>>
+    + calculateFee(double) double
+  }
+  class SellingPriorityController {
+    + SellingPriorityController(SellingPriorityInputBoundary)
+    + execute() void
+    + addItem(String, String, String, BigDecimal, int) void
+    + searchItems(String) void
+  }
+  class SellingPriorityDataAccessInterface {
+    <<Interface>>
+    + getComparableItems(String, String, String) List~Item~
+    + getItemsForSearchTerm(String) List~Item~
+  }
+  class SellingPriorityInputBoundary {
+    <<Interface>>
+    + execute(SellingPriorityInputData) void
+    + searchItems(String) void
+  }
+  class SellingPriorityInputData {
+    + SellingPriorityInputData(List~SellingPriorityItemInputData~)
+    - List~SellingPriorityItemInputData~ items
+    List~SellingPriorityItemInputData~ items
+  }
+  class SellingPriorityInteractor {
+    + SellingPriorityInteractor(SellingPriorityDataAccessInterface, SellingPriorityOutputBoundary)
+    - calculatePreparationScore(int, int) double
+    - calculateMarketScore(List~Item~, BigDecimal) double
+    + execute(SellingPriorityInputData) void
+    + searchItems(String) void
+  }
+  class SellingPriorityInteractorTest {
+    + SellingPriorityInteractorTest()
+    - input(String, String, int) SellingPriorityItemInputData
+    ~ noComparableListingsShowsFailure() void
+    - listing(String, double, String) Item
+    ~ dataAccessFailureShowsFailure() void
+    ~ allZeroPreparationTimesReceiveFullPreparationScores() void
+    ~ emptyItemListShowsFailure() void
+    ~ zeroPreparationTimeReceivesFullPreparationScore() void
+    - execute(SellingPriorityDataAccessInterface, List~SellingPriorityItemInputData~) RecordingPresenter
+    ~ calculatesScoresAndSortsItemsByTotalScore() void
+    ~ invalidInputShowsFailureWithoutCallingDataAccess() void
+    ~ listingsWithoutValidUsdPricesShowFailure() void
+  }
+  class SellingPriorityItemInputData {
+    + SellingPriorityItemInputData(String, String, String, BigDecimal, int)
+    - String category
+    - String itemName
+    - String condition
+    - BigDecimal idealPrice
+    - int preparationTime
+    String condition
+    int preparationTime
+    String itemName
+    String category
+    BigDecimal idealPrice
+  }
+  class SellingPriorityItemOutputData {
+    + SellingPriorityItemOutputData(String, double, double, double)
+    - double marketScore
+    - double preparationScore
+    - double totalScore
+    - String itemName
+    String itemName
+    double preparationScore
+    double marketScore
+    double totalScore
+  }
+  class SellingPriorityOutputBoundary {
+    <<Interface>>
+    + prepareSuccessView(SellingPriorityOutputData) void
+    + prepareSearchResultsView(List~Item~) void
+    + prepareFailView(String) void
+  }
+  class SellingPriorityOutputData {
+    + SellingPriorityOutputData(List~SellingPriorityItemOutputData~)
+    - List~SellingPriorityItemOutputData~ items
+    List~SellingPriorityItemOutputData~ items
+  }
+  class SellingPriorityPresenter {
+    + SellingPriorityPresenter()
+    - SellingPriorityViewModel viewModel
+    + prepareSearchResultsView(List~Item~) void
+    + prepareSuccessView(SellingPriorityOutputData) void
+    + hasError() boolean
+    + prepareFailView(String) void
+    List~String~ columnNames
+    List~String[]~ itemRows
+    SellingPriorityViewModel viewModel
+    String errorMessage
+  }
+  class SellingPriorityView {
+    + SellingPriorityView(SellingPriorityController, SellingPriorityPresenter, Runnable)
+    - updateResultsTable(SellingPriorityViewModel) void
+    - updateSearchResultsTable(SellingPriorityViewModel) void
+    - createInputPage() JPanel
+    - addSelectedItem() void
+    - createNetProfitPage() JPanel
+    - searchItems() void
+    - changeState(PageState) void
+    - confirmItems() void
+    - createResultsPage() JPanel
+  }
+  class SellingPriorityViewModel {
+    + SellingPriorityViewModel(List~String[]~, List~String~, List~String[]~, String)
+    + SellingPriorityViewModel(List~String[]~, String)
+    - String EXPLANATION_MESSAGE
+    - List~String[]~ searchResultRows
+    - List~String~ SEARCH_RESULT_COLUMN_NAMES
+    - List~String~ COLUMN_NAMES
+    - String errorMessage
+    - List~String[]~ itemRows
+    + getSearchResultItemId(int) String
+    + hasError() boolean
+    String[][] searchResultTableData
+    List~String~ SEARCH_RESULT_COLUMN_NAMES
+    List~String~ COLUMN_NAMES
+    List~String[]~ itemRows
+    String[][] tableData
+    List~String[]~ searchResultRows
+    String errorMessage
+    String EXPLANATION_MESSAGE
+  }
+  class Store {
+    + Store()
+    + loadItems() List~WishlistEntry~
+    + saveItems(List~WishlistEntry~) void
+  }
+  class TestOAuthAPI {
+    + TestOAuthAPI()
+    + OAuthAppTokenTest() void
+  }
+  class TestOutputBoundary {
+    + TestOutputBoundary()
+    - EstimateNetProfitOutputData outputData
+    + present(EstimateNetProfitOutputData) void
+    EstimateNetProfitOutputData outputData
+  }
+  class UserProfile {
+    + UserProfile(UserRole, List~WishlistEntry~)
+    - UserRole role
+    - List~WishlistEntry~ wishlist
+    UserRole role
+    List~WishlistEntry~ wishlist
+  }
+  class UserRole {
+    <<enumeration>>
+    + UserRole()
+    + values() UserRole[]
+    + valueOf(String) UserRole
+  }
+  class WishlistEntry {
+    + WishlistEntry(Item, String)
+    - Item item
+    - String listingLink
+    - blank(String) boolean
+    Item item
+    boolean valid
+    String listingLink
+  }
+
+  APIDataAccessObject  ..>  APIDataAccessObject
+  APIDataAccessObject  ..>  EstimateNetProfitDataAccessInterface
+  APIDataAccessObject  ..>  Item
+  APIDataAccessObject "1" *--> "ITEM_FACTORY 1" ItemFactory
+  APIDataAccessObject  ..>  ItemFactory : «create»
+  APIDataAccessObject  ..>  ItemPricingDataAccessInterface
+  APIDataAccessObject  ..>  SellingPriorityDataAccessInterface
+  APIDataAccessObjectComparableItemsTest  ..>  APIDataAccessObject
+  APIDataAccessObjectComparableItemsTest  ..>  APIDataAccessObjectComparableItemsTest
+  APIDataAccessObjectComparableItemsTest  ..>  Item : «create»
+  APIDataAccessObjectLiveTest  ..>  APIDataAccessObject : «create»
+  APIDataAccessObjectLiveTest  ..>  Item
+  APIDataAccessObjectParseTest  ..>  APIDataAccessObject
+  APIDataAccessObjectParseTest  ..>  Item
+  AppBuilder  ..>  AppBuilder
+  AppBuilder  ..>  BuyerView : «create»
+  AppBuilder "1" *--> "estimateNetProfitDataAccess 1" EstimateNetProfitDataAccessInterface
+  AppBuilder  ..>  EstimateNetProfitFactory
+  AppBuilder  ..>  EstimateNetProfitView
+  AppBuilder  ..>  Item
+  AppBuilder  ..>  ItemPricingController : «create»
+  AppBuilder  ..>  ItemPricingDataAccessInterface
+  AppBuilder  ..>  ItemPricingInteractor : «create»
+  AppBuilder  ..>  ItemPricingPanel : «create»
+  AppBuilder  ..>  ItemPricingPresenter : «create»
+  AppBuilder  ..>  ItemPricingViewModel : «create»
+  AppBuilder  ..>  RoleSelectionPanel : «create»
+  AppBuilder  ..>  SellerItemSelectionView : «create»
+  AppBuilder  ..>  SellingPriorityController : «create»
+  AppBuilder "1" *--> "sellingPriorityDataAccess 1" SellingPriorityDataAccessInterface
+  AppBuilder  ..>  SellingPriorityInteractor : «create»
+  AppBuilder  ..>  SellingPriorityPresenter : «create»
+  AppBuilder  ..>  SellingPriorityView : «create»
+  AppBuilderTest  ..>  AppBuilder : «create»
+  AppBuilderTest  ..>  AppBuilderTest
+  AppBuilderTest  ..>  Item : «create»
+  AppBuilderTest  ..>  JsonBuyerWishlistDataAccessObject : «create»
+  AppBuilderTest  ..>  Main
+  AppBuilderTest  ..>  WishlistEntry
+  BuyerView  ..>  Item
+  BuyerView  ..>  ItemPricingPanel
+  BuyerViewTest  ..>  BuyerView : «create»
+  BuyerViewTest  ..>  BuyerViewTest
+  BuyerViewTest  ..>  Item : «create»
+  BuyerViewTest  ..>  ItemPricingController : «create»
+  BuyerViewTest  ..>  ItemPricingInteractor : «create»
+  BuyerViewTest  ..>  ItemPricingPanel : «create»
+  BuyerViewTest  ..>  ItemPricingPresenter : «create»
+  BuyerViewTest  ..>  ItemPricingViewModel : «create»
+  BuyerWishlistController "1" *--> "useCase 1" BuyerWishlistInputBoundary
+  BuyerWishlistController  ..>  WishlistEntry
+  BuyerWishlistDataAccessInterface  ..>  WishlistEntry
+  BuyerWishlistDemo  ..>  BuyerWishlistFactory
+  BuyerWishlistDemo  ..>  BuyerWishlistPanel
+  BuyerWishlistDemo  ..>  Item : «create»
+  BuyerWishlistFactory  ..>  BuyerWishlistController : «create»
+  BuyerWishlistFactory  ..>  BuyerWishlistInteractor : «create»
+  BuyerWishlistFactory  ..>  BuyerWishlistPanel : «create»
+  BuyerWishlistFactory  ..>  BuyerWishlistPresenter : «create»
+  BuyerWishlistFactory  ..>  BuyerWishlistViewModel : «create»
+  BuyerWishlistFactory  ..>  JsonBuyerWishlistDataAccessObject : «create»
+  BuyerWishlistInputBoundary  ..>  WishlistEntry
+  BuyerWishlistInteractor "1" *--> "store 1" BuyerWishlistDataAccessInterface
+  BuyerWishlistInteractor  ..>  BuyerWishlistInputBoundary
+  BuyerWishlistInteractor  ..>  BuyerWishlistInteractor
+  BuyerWishlistInteractor "1" *--> "presenter 1" BuyerWishlistOutputBoundary
+  BuyerWishlistInteractor  ..>  BuyerWishlistOutputData : «create»
+  BuyerWishlistInteractor  ..>  Item
+  BuyerWishlistInteractor "1" *--> "wishlist *" WishlistEntry
+  BuyerWishlistInteractorTest "1" *--> "interactor 1" BuyerWishlistInteractor
+  BuyerWishlistInteractorTest  ..>  BuyerWishlistInteractor : «create»
+  BuyerWishlistInteractorTest  ..>  BuyerWishlistInteractorTest
+  BuyerWishlistInteractorTest "1" *--> "result 1" BuyerWishlistOutputData
+  BuyerWishlistInteractorTest  ..>  Item : «create»
+  BuyerWishlistInteractorTest  ..>  Store : «create»
+  BuyerWishlistInteractorTest "1" *--> "store 1" Store
+  BuyerWishlistInteractorTest  ..>  WishlistEntry : «create»
+  BuyerWishlistInteractorTest "1" *--> "camera 1" WishlistEntry
+  BuyerWishlistOutputBoundary  ..>  BuyerWishlistOutputData
+  BuyerWishlistOutputData "1" *--> "items *" WishlistEntry
+  BuyerWishlistPanel "1" *--> "controller 1" BuyerWishlistController
+  BuyerWishlistPanel  ..>  BuyerWishlistPanel
+  BuyerWishlistPanel  ..>  BuyerWishlistState
+  BuyerWishlistPanel "1" *--> "model 1" BuyerWishlistViewModel
+  BuyerWishlistPanel  ..>  Item
+  BuyerWishlistPanel  ..>  WishlistEntry : «create»
+  BuyerWishlistPanel "1" *--> "selectedItem 1" WishlistEntry
+  BuyerWishlistPanelTest  ..>  BuyerWishlistController : «create»
+  BuyerWishlistPanelTest  ..>  BuyerWishlistInteractor : «create»
+  BuyerWishlistPanelTest  ..>  BuyerWishlistPanel : «create»
+  BuyerWishlistPanelTest  ..>  BuyerWishlistPanelTest
+  BuyerWishlistPanelTest  ..>  BuyerWishlistPresenter : «create»
+  BuyerWishlistPanelTest  ..>  BuyerWishlistViewModel : «create»
+  BuyerWishlistPanelTest  ..>  Item : «create»
+  BuyerWishlistPanelTest  ..>  JsonBuyerWishlistDataAccessObject : «create»
+  BuyerWishlistPanelTest  ..>  WishlistEntry : «create»
+  BuyerWishlistPresenter  ..>  BuyerWishlistOutputBoundary
+  BuyerWishlistPresenter  ..>  BuyerWishlistOutputData
+  BuyerWishlistPresenter  ..>  BuyerWishlistState : «create»
+  BuyerWishlistPresenter "1" *--> "model 1" BuyerWishlistViewModel
+  BuyerWishlistState "1" *--> "items *" WishlistEntry
+  BuyerWishlistViewModel  ..>  BuyerWishlistState : «create»
+  BuyerWishlistViewModel "1" *--> "state 1" BuyerWishlistState
+  CachingItemPricingDataAccess  ..>  CachingItemPricingDataAccess
+  CachingItemPricingDataAccess "1" *--> "cache *" Entry
+  CachingItemPricingDataAccess  ..>  Entry : «create»
+  CachingItemPricingDataAccess  ..>  Item
+  CachingItemPricingDataAccess  ..>  ItemPricingDataAccessInterface
+  CachingItemPricingDataAccess "1" *--> "delegate 1" ItemPricingDataAccessInterface
+  CachingItemPricingDataAccessTest  ..>  CachingItemPricingDataAccess : «create»
+  CachingItemPricingDataAccessTest  ..>  CachingItemPricingDataAccessTest
+  CachingItemPricingDataAccessTest  ..>  CountingDataAccess : «create»
+  CachingItemPricingDataAccessTest  ..>  Item : «create»
+  CachingItemPricingDataAccessTest  ..>  ItemPricingInputData : «create»
+  CachingItemPricingDataAccessTest  ..>  ItemPricingInteractor : «create»
+  CachingItemPricingDataAccessTest  ..>  ItemPricingOutputBoundary
+  CachingItemPricingDataAccessTest  ..>  ItemPricingOutputData
+  CachingItemPricingDataAccessTest  ..>  MutableClock : «create»
+  CachingItemPricingDataAccessTest  ..>  PriceStatistics
+  CachingItemPricingDataAccessTest  -->  CountingDataAccess
+  CountingDataAccess "1" *--> "result *" Item
+  CountingDataAccess  ..>  ItemPricingDataAccessInterface
+  EbayFeeStrategy  ..>  SellingFeeStrategy
+  CachingItemPricingDataAccess  -->  Entry
+  Entry "1" *--> "items *" Item
+  EstimateNetProfitController "1" *--> "inputBoundary 1" EstimateNetProfitInputBoundary
+  EstimateNetProfitController  ..>  EstimateNetProfitInputData : «create»
+  EstimateNetProfitDataAccessInterface  ..>  Item
+  EstimateNetProfitFactory  ..>  EbayFeeStrategy : «create»
+  EstimateNetProfitFactory  ..>  EstimateNetProfitController : «create»
+  EstimateNetProfitFactory  ..>  EstimateNetProfitDataAccessInterface
+  EstimateNetProfitFactory  ..>  EstimateNetProfitInteractor : «create»
+  EstimateNetProfitFactory  ..>  EstimateNetProfitPresenter : «create»
+  EstimateNetProfitFactory  ..>  EstimateNetProfitView : «create»
+  EstimateNetProfitInputBoundary  ..>  EstimateNetProfitInputData
+  EstimateNetProfitInteractor "1" *--> "dataAccess 1" EstimateNetProfitDataAccessInterface
+  EstimateNetProfitInteractor  ..>  EstimateNetProfitInputBoundary
+  EstimateNetProfitInteractor  ..>  EstimateNetProfitInputData
+  EstimateNetProfitInteractor  ..>  EstimateNetProfitInteractor
+  EstimateNetProfitInteractor "1" *--> "outputBoundary 1" EstimateNetProfitOutputBoundary
+  EstimateNetProfitInteractor  ..>  EstimateNetProfitOutputData : «create»
+  EstimateNetProfitInteractor  ..>  Item
+  EstimateNetProfitInteractor  ..>  PriceScenario : «create»
+  EstimateNetProfitInteractor "1" *--> "feeStrategy 1" SellingFeeStrategy
+  EstimateNetProfitInteractorTest  ..>  EbayFeeStrategy : «create»
+  EstimateNetProfitInteractorTest  ..>  EstimateNetProfitDataAccessInterface
+  EstimateNetProfitInteractorTest  ..>  EstimateNetProfitInputData : «create»
+  EstimateNetProfitInteractorTest  ..>  EstimateNetProfitInteractor : «create»
+  EstimateNetProfitInteractorTest  ..>  EstimateNetProfitOutputData
+  EstimateNetProfitInteractorTest  ..>  Item : «create»
+  EstimateNetProfitInteractorTest  ..>  TestOutputBoundary : «create»
+  EstimateNetProfitOutputBoundary  ..>  EstimateNetProfitOutputData
+  EstimateNetProfitOutputData "1" *--> "priceScenarios *" PriceScenario
+  EstimateNetProfitPresenter  ..>  EstimateNetProfitOutputBoundary
+  EstimateNetProfitPresenter  ..>  EstimateNetProfitOutputData
+  EstimateNetProfitPresenter  ..>  EstimateNetProfitPresenter
+  EstimateNetProfitPresenter  ..>  PriceScenario
+  EstimateNetProfitPresenterTest  ..>  EstimateNetProfitOutputData : «create»
+  EstimateNetProfitPresenterTest  ..>  EstimateNetProfitPresenter : «create»
+  EstimateNetProfitView "1" *--> "controller 1" EstimateNetProfitController
+  EstimateNetProfitView "1" *--> "presenter 1" EstimateNetProfitPresenter
+  EstimateNetProfitView  ..>  EstimateNetProfitView
+  EstimateNetProfitViewTest  ..>  EstimateNetProfitController : «create»
+  EstimateNetProfitViewTest  ..>  EstimateNetProfitInputBoundary
+  EstimateNetProfitViewTest  ..>  EstimateNetProfitInputData
+  EstimateNetProfitViewTest  ..>  EstimateNetProfitPresenter : «create»
+  EstimateNetProfitViewTest  ..>  EstimateNetProfitView : «create»
+  EstimateNetProfitViewTest  ..>  EstimateNetProfitViewTest
+  InputPageState  ..>  PageState
+  SellingPriorityView  -->  InputPageState
+  ItemFactory  ..>  Item : «create»
+  ItemFactory  ..>  ItemFactory
+  ItemPricingAdapterTest  ..>  Item : «create»
+  ItemPricingAdapterTest  ..>  ItemPricingAdapterTest
+  ItemPricingAdapterTest  ..>  ItemPricingController : «create»
+  ItemPricingAdapterTest  ..>  ItemPricingDataAccessInterface
+  ItemPricingAdapterTest  ..>  ItemPricingInputBoundary
+  ItemPricingAdapterTest  ..>  ItemPricingInputData
+  ItemPricingAdapterTest  ..>  ItemPricingInteractor : «create»
+  ItemPricingAdapterTest  ..>  ItemPricingOutputData : «create»
+  ItemPricingAdapterTest  ..>  ItemPricingPresenter : «create»
+  ItemPricingAdapterTest  ..>  ItemPricingState
+  ItemPricingAdapterTest  ..>  ItemPricingViewModel : «create»
+  ItemPricingAdapterTest  ..>  ListingRow
+  ItemPricingAdapterTest  ..>  PriceRow
+  ItemPricingAdapterTest  ..>  PriceStatistics : «create»
+  ItemPricingAdapterTest  ..>  ReliabilityStatistics : «create»
+  ItemPricingController "1" *--> "itemPricingInteractor 1" ItemPricingInputBoundary
+  ItemPricingController  ..>  ItemPricingInputData : «create»
+  ItemPricingDataAccessInterface  ..>  Item
+  ItemPricingInputBoundary  ..>  ItemPricingInputData
+  ItemPricingInteractor  ..>  Item
+  ItemPricingInteractor "1" *--> "itemPricingDataAccessObject 1" ItemPricingDataAccessInterface
+  ItemPricingInteractor  ..>  ItemPricingInputBoundary
+  ItemPricingInteractor  ..>  ItemPricingInputData
+  ItemPricingInteractor  ..>  ItemPricingInteractor
+  ItemPricingInteractor "1" *--> "buyerPresenter 1" ItemPricingOutputBoundary
+  ItemPricingInteractor  ..>  ItemPricingOutputData : «create»
+  ItemPricingInteractor  ..>  PriceStatistics : «create»
+  ItemPricingInteractor  ..>  ReliabilityStatistics : «create»
+  ItemPricingInteractorTest  ..>  Item
+  ItemPricingInteractorTest  ..>  ItemFactory : «create»
+  ItemPricingInteractorTest "1" *--> "FACTORY 1" ItemFactory
+  ItemPricingInteractorTest  ..>  ItemPricingDataAccessInterface
+  ItemPricingInteractorTest  ..>  ItemPricingInputData : «create»
+  ItemPricingInteractorTest  ..>  ItemPricingInteractor : «create»
+  ItemPricingInteractorTest  ..>  ItemPricingInteractorTest
+  ItemPricingInteractorTest  ..>  ItemPricingOutputData
+  ItemPricingInteractorTest  ..>  PriceStatistics
+  ItemPricingInteractorTest  ..>  RecordingPresenter : «create»
+  ItemPricingInteractorTest  ..>  ReliabilityStatistics
+  ItemPricingOutputBoundary  ..>  ItemPricingOutputData
+  ItemPricingOutputData "1" *--> "items *" Item
+  ItemPricingOutputData "1" *--> "statisticsByCondition *" PriceStatistics
+  ItemPricingOutputData "1" *--> "reliabilityStatistics 1" ReliabilityStatistics
+  ItemPricingPanel  ..>  Item
+  ItemPricingPanel "1" *--> "controller 1" ItemPricingController
+  ItemPricingPanel  ..>  ItemPricingPanel
+  ItemPricingPanel  ..>  ItemPricingState
+  ItemPricingPanel  ..>  ItemPricingViewModel
+  ItemPricingPanel "1" *--> "shownListings *" ListingRow
+  ItemPricingPanel  ..>  PriceRow
+  ItemPricingPanelTest  ..>  Item : «create»
+  ItemPricingPanelTest  ..>  ItemPricingController : «create»
+  ItemPricingPanelTest  ..>  ItemPricingDataAccessInterface
+  ItemPricingPanelTest  ..>  ItemPricingInteractor : «create»
+  ItemPricingPanelTest  ..>  ItemPricingPanel : «create»
+  ItemPricingPanelTest  ..>  ItemPricingPanelTest
+  ItemPricingPanelTest  ..>  ItemPricingPresenter : «create»
+  ItemPricingPanelTest  ..>  ItemPricingViewModel : «create»
+  ItemPricingPresenter  ..>  Item
+  ItemPricingPresenter  ..>  ItemPricingOutputBoundary
+  ItemPricingPresenter  ..>  ItemPricingOutputData
+  ItemPricingPresenter  ..>  ItemPricingPresenter
+  ItemPricingPresenter  ..>  ItemPricingState : «create»
+  ItemPricingPresenter "1" *--> "viewModel 1" ItemPricingViewModel
+  ItemPricingPresenter  ..>  ListingRow : «create»
+  ItemPricingPresenter  ..>  PriceRow : «create»
+  ItemPricingPresenter  ..>  PriceStatistics
+  ItemPricingPresenter  ..>  ReliabilityStatistics
+  ItemPricingState  ..>  ItemPricingState : «create»
+  ItemPricingState "1" *--> "listings *" ListingRow
+  ItemPricingState "1" *--> "priceRows *" PriceRow
+  ItemPricingViewModel "1" *--> "state 1" ItemPricingState
+  JsonBuyerWishlistDataAccessObject  ..>  BuyerWishlistDataAccessInterface
+  JsonBuyerWishlistDataAccessObject  ..>  Item : «create»
+  JsonBuyerWishlistDataAccessObject  ..>  JsonBuyerWishlistDataAccessObject
+  JsonBuyerWishlistDataAccessObject  ..>  WishlistEntry : «create»
+  JsonBuyerWishlistDataAccessObjectTest  ..>  BuyerWishlistController : «create»
+  JsonBuyerWishlistDataAccessObjectTest  ..>  BuyerWishlistInteractor : «create»
+  JsonBuyerWishlistDataAccessObjectTest  ..>  BuyerWishlistPresenter : «create»
+  JsonBuyerWishlistDataAccessObjectTest  ..>  BuyerWishlistState
+  JsonBuyerWishlistDataAccessObjectTest  ..>  BuyerWishlistViewModel : «create»
+  JsonBuyerWishlistDataAccessObjectTest  ..>  Item : «create»
+  JsonBuyerWishlistDataAccessObjectTest  ..>  JsonBuyerWishlistDataAccessObject : «create»
+  JsonBuyerWishlistDataAccessObjectTest  ..>  JsonBuyerWishlistDataAccessObjectTest
+  JsonBuyerWishlistDataAccessObjectTest  ..>  UserProfile : «create»
+  JsonBuyerWishlistDataAccessObjectTest  ..>  WishlistEntry : «create»
+  ListingRow "1" *--> "item 1" Item
+  ItemPricingState  -->  ListingRow
+  Main  ..>  APIDataAccessObject : «create»
+  Main  ..>  AppBuilder : «create»
+  Main  ..>  BuyerWishlistFactory
+  Main  ..>  BuyerWishlistPanel
+  Main  ..>  CachingItemPricingDataAccess : «create»
+  Main  ..>  ItemPricingDataAccessInterface
+  Main  ..>  Main
+  CachingItemPricingDataAccessTest  -->  MutableClock
+  NetProfitPageState  ..>  PageState
+  SellingPriorityView  -->  NetProfitPageState
+  SellingPriorityView  -->  PageState
+  ItemPricingState  -->  PriceRow
+  EstimateNetProfitOutputData  -->  PriceScenario
+  ItemPricingOutputData  -->  PriceStatistics
+  ItemPricingInteractorTest  -->  RecordingPresenter
+  RecordingPresenter  ..>  ItemPricingOutputBoundary
+  RecordingPresenter "1" *--> "success 1" ItemPricingOutputData
+  SellingPriorityInteractorTest  -->  RecordingPresenter
+  RecordingPresenter  ..>  SellingPriorityOutputBoundary
+  RecordingPresenter "1" *--> "success 1" SellingPriorityOutputData
+  ItemPricingOutputData  -->  ReliabilityStatistics
+  ResultsPageState  ..>  NetProfitPageState : «create»
+  ResultsPageState  ..>  PageState
+  SellingPriorityView  -->  ResultsPageState
+  SellerItemSelectionViewTest  ..>  SellerItemSelectionView : «create»
+  SellerItemSelectionViewTest "1" *--> "view 1" SellerItemSelectionView
+  SellerItemSelectionViewTest  ..>  SellerItemSelectionViewTest
+  SellingPriorityController "1" *--> "interactor 1" SellingPriorityInputBoundary
+  SellingPriorityController  ..>  SellingPriorityInputData : «create»
+  SellingPriorityController  ..>  SellingPriorityItemInputData : «create»
+  SellingPriorityController "1" *--> "pendingItems *" SellingPriorityItemInputData
+  SellingPriorityDataAccessInterface  ..>  Item
+  SellingPriorityInputBoundary  ..>  SellingPriorityInputData
+  SellingPriorityInputData "1" *--> "items *" SellingPriorityItemInputData
+  SellingPriorityInteractor  ..>  Item
+  SellingPriorityInteractor "1" *--> "dataAccessObject 1" SellingPriorityDataAccessInterface
+  SellingPriorityInteractor  ..>  SellingPriorityInputBoundary
+  SellingPriorityInteractor  ..>  SellingPriorityInputData
+  SellingPriorityInteractor  ..>  SellingPriorityInteractor
+  SellingPriorityInteractor  ..>  SellingPriorityItemInputData
+  SellingPriorityInteractor  ..>  SellingPriorityItemOutputData : «create»
+  SellingPriorityInteractor "1" *--> "presenter 1" SellingPriorityOutputBoundary
+  SellingPriorityInteractor  ..>  SellingPriorityOutputData : «create»
+  SellingPriorityInteractorTest  ..>  Item : «create»
+  SellingPriorityInteractorTest  ..>  RecordingPresenter : «create»
+  SellingPriorityInteractorTest  ..>  SellingPriorityDataAccessInterface
+  SellingPriorityInteractorTest  ..>  SellingPriorityInputData : «create»
+  SellingPriorityInteractorTest  ..>  SellingPriorityInteractor : «create»
+  SellingPriorityInteractorTest  ..>  SellingPriorityInteractorTest
+  SellingPriorityInteractorTest  ..>  SellingPriorityItemInputData : «create»
+  SellingPriorityInteractorTest  ..>  SellingPriorityItemOutputData
+  SellingPriorityInteractorTest  ..>  SellingPriorityOutputData
+  SellingPriorityOutputBoundary  ..>  Item
+  SellingPriorityOutputBoundary  ..>  SellingPriorityOutputData
+  SellingPriorityOutputData "1" *--> "items *" SellingPriorityItemOutputData
+  SellingPriorityPresenter  ..>  Item
+  SellingPriorityPresenter  ..>  SellingPriorityItemOutputData
+  SellingPriorityPresenter  ..>  SellingPriorityOutputBoundary
+  SellingPriorityPresenter  ..>  SellingPriorityOutputData
+  SellingPriorityPresenter  ..>  SellingPriorityPresenter
+  SellingPriorityPresenter  ..>  SellingPriorityViewModel : «create»
+  SellingPriorityPresenter "1" *--> "viewModel 1" SellingPriorityViewModel
+  SellingPriorityView  ..>  InputPageState : «create»
+  SellingPriorityView "1" *--> "currentPageState 1" PageState
+  SellingPriorityView  ..>  ResultsPageState : «create»
+  SellingPriorityView "1" *--> "controller 1" SellingPriorityController
+  SellingPriorityView "1" *--> "presenter 1" SellingPriorityPresenter
+  SellingPriorityView  ..>  SellingPriorityView
+  SellingPriorityView  ..>  SellingPriorityViewModel
+  SellingPriorityViewModel  ..>  SellingPriorityViewModel
+  Store  ..>  BuyerWishlistDataAccessInterface
+  BuyerWishlistInteractorTest  -->  Store
+  Store "1" *--> "saved *" WishlistEntry
+  TestOAuthAPI  ..>  APIDataAccessObject : «create»
+  EstimateNetProfitInteractorTest  -->  TestOutputBoundary
+  TestOutputBoundary  ..>  EstimateNetProfitOutputBoundary
+  TestOutputBoundary "1" *--> "outputData 1" EstimateNetProfitOutputData
+  UserProfile "1" *--> "role 1" UserRole
+  UserProfile "1" *--> "wishlist *" WishlistEntry
+  UserProfile  -->  UserRole
+  WishlistEntry "1" *--> "item 1" Item
+  WishlistEntry  ..>  WishlistEntry
+
+```
 ### Sequence Diagrams
 #### Analyze Estimate Net Profit
 ```mermaid
@@ -205,7 +1435,69 @@ participant Analysis as Profit Analysis
 #### Selling Priority Recommendations
 
 ![Selling Priority Sequence Diagram](docs/diagrams/selling-priority-sequence.png)
+#### Get Item Pricing Data
+```mermaid
+sequenceDiagram
+    actor Buyer
+    participant View as Item Pricing Panel
+    participant Controller as ItemPricing Controller
+    participant Interactor as ItemPricing Interactor
+    participant Cache as Caching Data Access (Decorator)
+    participant Store as API Data Access Object
+    participant API as eBay Browse API
+    participant Presenter as ItemPricing Presenter
+    participant Model as ItemPricing ViewModel
 
+    Buyer->>View: Enter item name and click Search
+    Note over View: Runs in a background worker so the window stays responsive
+    View->>Controller: Search for term
+    Controller->>Interactor: execute(input data)
+
+    alt Search term is blank
+        Interactor->>Presenter: prepareFailView("Please enter an item")
+    else Search term is valid
+        Interactor->>Cache: getItemsForSearchTerm(term)
+        Note over Cache: Same interface as the real data access. Search term is trimmed and lower-cased to form the cache key
+        alt Fresh result cached (under 5 minutes old)
+            Cache-->>Interactor: Cached items, no API call
+        else Not cached or expired
+            Cache->>Store: getItemsForSearchTerm(term)
+            Store->>API: Search active listings (OAuth token)
+            API-->>Store: Listing JSON or error
+            Store-->>Cache: Items, or IOException
+            opt Result is not empty
+                Cache->>Cache: Remember result (oldest entry evicted at 50 terms)
+            end
+            Cache-->>Interactor: Items, or IOException
+        end
+
+        alt Data could not be retrieved
+            Interactor->>Presenter: prepareFailView("Could not retrieve data")
+        else No listings found
+            Interactor->>Presenter: prepareFailView("No data found")
+        else Only for-parts listings found
+            Interactor->>Presenter: prepareFailView("Only for-parts listings")
+        else Listings found
+            Interactor->>Interactor: Exclude for-parts and not-working listings
+            Interactor->>Interactor: Keep the most common currency
+            Interactor->>Interactor: Group by condition
+            Interactor->>Interactor: Remove price outliers per condition (IQR rule)
+            Interactor->>Interactor: Calculate price statistics, overall and per condition
+            Interactor->>Interactor: Rate reliability from seller feedback
+            Interactor->>Presenter: prepareSuccessView(output data)
+        end
+    end
+
+    Presenter->>Presenter: Format prices, notes and listing links
+    Presenter->>Model: Update displayed state
+    Model-->>View: Notify state change
+    View-->>Buyer: Show price statistics, reliability and listings, or the error message
+
+    opt Select a listing
+        Buyer->>View: Select a listing row
+        Note over View: Selected item and link are handed to the Wishlist panel by the application wiring
+    end
+```
 #### Manage Buyer Wishlist
 ```mermaid
 sequenceDiagram
@@ -274,11 +1566,7 @@ sequenceDiagram
 ```
 ---
 ## How to Run
-[Instructions for running the program.]
+Ensure that you have an `ebay-config-default.yaml` file containing the appropriate eBay Browse API Developer Secrets,
+and run `Main.java`. A default template file is provided for self-hosted applications to use with their own credentials.
 ---
-## Notes
-[Any additional project information.]
 
-## Buyer Wishlist implementation
-
-See [Wishlist behavior, integration and testing](docs/Dev/BuyerWishlist.md).

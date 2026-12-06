@@ -1,0 +1,6 @@
+name: ebay-config-default
+
+api.ebay.com:
+  appid: <eBay App ID>
+  certid: <eBay Cert ID>
+  devid: <eBay Dev Account ID>
